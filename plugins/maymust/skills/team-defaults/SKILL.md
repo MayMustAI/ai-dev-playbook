@@ -28,6 +28,12 @@ of the default. [Spartan](../spartan/SKILL.md) and [Rundown](../rundown/SKILL.md
 alternative styles, selected by the user. [TLDR](../tldr/SKILL.md) transforms supplied
 content when requested; it is not a persistent style. Do not combine these modes.
 
+For files people will revisit, open with the conclusion and what the reader should
+do next. Keep one purpose per file, link evidence, and omit empty sections.
+Keep exact numbers, scope, caveats, and warnings when shortening. One-off updates
+belong in the reply unless a file is requested. Code comments should explain why
+or call out a non-obvious constraint, not restate the code.
+
 ## Implementation: Karpathy Guidelines
 
 Before writing, reviewing, or refactoring code, read

@@ -22,43 +22,43 @@
     {
       "name": "attention-span",
       "repository": "https://github.com/alexgreensh/attention-span",
-      "commit": "39c6b46b24dddecc4cef4e3ab8dc36d3fbffeb42",
+      "commit": "0a5b7387b1f4d16a36f238d8d55a54ee3fac7f68",
       "license": "AGPL-3.0",
       "files": [
         {
           "upstream_path": "plugins/attention-span/skills/attention-kind/SKILL.md",
           "path": "skills/attention-kind/SKILL.md",
-          "sha256": "7eeaa47de30cac84ecdfd89f62e6700ef24649e5aee22bc0b8db0d7045b4869d"
+          "sha256": "5ff4eaa06d24c9424fe7300ed2973eceb946229b351e7f071aa2adaf5320bcb1"
         },
         {
           "upstream_path": "plugins/attention-span/skills/spartan/SKILL.md",
           "path": "skills/spartan/SKILL.md",
-          "sha256": "48df3e5ad34b0a3f41375e8321dbd33665491e1e09cc7cd43ae0c2d186cead40"
+          "sha256": "6ff4f57618d47f343117a5d51f7ce5563eeb14d6cbf8fae7d511321a60e42232"
         },
         {
           "upstream_path": "plugins/attention-span/skills/rundown/SKILL.md",
           "path": "skills/rundown/SKILL.md",
-          "sha256": "3a95ea376e29f6bcd82e113022faf7c86367ee59f250465155040455a3b3d604"
+          "sha256": "8cee802f215922d5285f914dbdd97435572f0c7468dd15470781ce99e5bb48e9"
         },
         {
           "upstream_path": "plugins/attention-span/skills/tldr/SKILL.md",
           "path": "skills/tldr/SKILL.md",
-          "sha256": "593351d138e96ce177d01bb654d1a7f626a0178dc8eb821ca9f239250f9f2b69"
+          "sha256": "61997792df754531c7e6a9c1c9ac6d3403dc4b0451758d98decc1548cbf51020"
         },
         {
           "upstream_path": "plugins/attention-span/output-styles/attention-kind.md",
           "path": "output-styles/attention-kind.md",
-          "sha256": "0cb9a4e0ba792c4e6bd9f2ff01a8a3c480d309b07d99988da1e42731f069c07b"
+          "sha256": "12d49a215504bc1460c890d50627d972178d6bec791165e74ea401bf9c6ce04c"
         },
         {
           "upstream_path": "plugins/attention-span/output-styles/spartan.md",
           "path": "output-styles/spartan.md",
-          "sha256": "baab4ba7bbaf69fc62bbe0744157337847c098cb0b18ff5458c36b0b7d6eb040"
+          "sha256": "f74900aeb721d0bd9f829d5b1db746b525362994bc5f4bdacb80c70c6b00a457"
         },
         {
           "upstream_path": "plugins/attention-span/output-styles/rundown.md",
           "path": "output-styles/rundown.md",
-          "sha256": "6e6468c2f273df830f29733f22720d900904cd6a70c20bbf2c4dae3ba6917991"
+          "sha256": "fe0c59e4d81bf09cafeb594e4f8cf0a8e31679947f36a68b6eae35aca2be296a"
         },
         {
           "upstream_path": "LICENSE",
