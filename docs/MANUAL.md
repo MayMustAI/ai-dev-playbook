@@ -61,6 +61,21 @@ codex plugin add maymust@maymust-ai-dev-playbook
 
 Codex는 설치만으로 훅을 신뢰하지 않습니다. 새 세션의 `/hooks`에서 maymust 훅을 검토·신뢰한 뒤 다시 새 세션을 시작해야 공통 지침이 적용됩니다. 공개 플러그인(`independent-review`, `resource-status-sheets`)이 필요하면 같은 마켓플레이스에서 `codex plugin add <이름>@maymust-ai-dev-playbook`으로 추가합니다.
 
+### Antigravity
+
+각 플러그인 디렉터리에 `.antigravity-plugin/plugin.json`과 `maymust` 루트 `hooks.json`이 포함되어 있어 `~/.gemini/config/plugins/`에 복사하거나 심볼릭 링크로 연결하면 바로 로드됩니다.
+
+```bash
+git clone -b main https://github.com/MayMustAI/ai-dev-playbook.git ~/.local/share/ai-dev-playbook
+mkdir -p ~/.gemini/config/plugins
+ln -s ~/.local/share/ai-dev-playbook/plugins/maymust ~/.gemini/config/plugins/maymust
+# 필요하면 공개 플러그인도 함께 연결
+ln -s ~/.local/share/ai-dev-playbook/plugins/independent-review ~/.gemini/config/plugins/independent-review
+ln -s ~/.local/share/ai-dev-playbook/plugins/resource-status-sheets ~/.gemini/config/plugins/resource-status-sheets
+```
+
+`codex-review`, `claude-review`, `loop-review`처럼 외부 CLI(`codex`, `claude`)를 호출하는 스킬은 해당 CLI가 설치된 환경에서만 동작합니다.
+
 ### 설치 확인
 
 - **Claude**: `claude plugin list`에서 `maymust@maymust-ai-dev-playbook`의 Version과 Status를 확인합니다.
@@ -379,8 +394,9 @@ branch-guard 훅의 의도된 동작입니다. 작업 브랜치를 만들어 커
 
 - Claude 전용 파일은 `.claude-plugin/`만 씁니다.
 - Codex 전용 파일은 `.codex-plugin/`과 `.agents/plugins/`만 씁니다.
-- `plugins/maymust/skills/`는 두 런타임이 함께 쓰는 단일 원본입니다. 공개 플러그인은 Codex 매니페스트만 제공합니다.
-- 훅 설정은 분리되어 있습니다. Claude는 `hooks/hooks.json`, Codex는 `hooks/codex-hooks.json`을 읽습니다.
+- Antigravity 전용 파일은 `.antigravity-plugin/`과 `plugins/maymust/hooks.json`(플러그인 루트)을 씁니다.
+- `plugins/maymust/skills/`는 세 런타임이 함께 쓰는 단일 원본입니다.
+- 훅 설정은 분리되어 있습니다. Claude는 `hooks/hooks.json`, Codex는 `hooks/codex-hooks.json`, Antigravity는 플러그인 루트의 `hooks.json`을 읽습니다. `hooks/branch-guard.sh`와 `hooks/session-start.py`는 입력 페이로드로 런타임을 판별해 공통 로직을 공유합니다.
 
 ### 로컬에서 시험하기
 

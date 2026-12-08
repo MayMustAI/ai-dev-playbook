@@ -56,6 +56,24 @@ class CommonProfileTests(unittest.TestCase):
         self.assertEqual(config["hooks"]["PreToolUse"][0]["hooks"][0]["command"],
                          'bash "${PLUGIN_ROOT}/hooks/branch-guard.sh"')
 
+    def test_antigravity_root_hooks_work_with_spaces_in_path(self):
+        with tempfile.TemporaryDirectory(prefix="maymust agy hook test ") as directory:
+            installed = Path(directory) / "plugin with spaces"
+            shutil.copytree(PLUGIN, installed)
+            config = json.loads((installed / "hooks.json").read_text())
+            session_cmd = config["maymust-session-start"]["SessionStart"][0]["command"]
+            result = subprocess.run(session_cmd, shell=True, cwd=installed,
+                                    input='{"hookEventName":"SessionStart","cwd":"/tmp"}',
+                                    capture_output=True, text=True, timeout=5)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            output = json.loads(result.stdout)
+            injected = output["injectSteps"][0]["systemMessage"]["systemMessage"]
+            self.assertIn(str(installed / "skills/karpathy-guidelines/SKILL.md"), injected)
+            self.assertEqual(result.stderr, "")
+            branch_group = config["maymust-branch-guard"]["PreToolUse"][0]
+            self.assertEqual(branch_group["matcher"], "run_command")
+            self.assertEqual(branch_group["hooks"][0]["command"], "bash ./hooks/branch-guard.sh")
+
 
 class BundledSourceTests(unittest.TestCase):
     def setUp(self):
@@ -125,9 +143,11 @@ class BundledSourceTests(unittest.TestCase):
     def test_licenses_and_versions_are_consistent(self):
         codex = json.loads((PLUGIN / ".codex-plugin/plugin.json").read_text())
         claude = json.loads((PLUGIN / ".claude-plugin/plugin.json").read_text())
+        antigravity = json.loads((PLUGIN / ".antigravity-plugin/plugin.json").read_text())
         marketplace = json.loads((PLUGIN.parents[1] / ".claude-plugin/marketplace.json").read_text())
         self.assertEqual(codex["version"], marketplace["plugins"][0]["version"])
         self.assertEqual(codex["version"], claude["version"])
+        self.assertEqual(codex["version"], antigravity["version"])
         self.assertEqual(codex["license"], claude["license"])
         self.assertIn("AGPL-3.0", codex["license"])
         self.assertTrue((PLUGIN / "third-party/attention-span/LICENSE").is_file())

@@ -83,7 +83,14 @@ codex plugin marketplace add MayMustAI/ai-dev-playbook --ref main
 codex plugin add maymust@maymust-ai-dev-playbook
 ```
 
-Claude Code CLI·Desktop Code 탭·Codex에서 작동하고, Desktop의 Chat 탭과 Remote 세션에서는 작동하지 않습니다. 요구 사항, 설치 확인, 예전 안내로 설치해 `dev`를 추적하는 경우의 `main` 전환은 [매뉴얼 1장](docs/MANUAL.md#1-설치)을 참고합니다.
+**Antigravity**: 각 플러그인 디렉터리(`.antigravity-plugin/plugin.json` 및 루트 `hooks.json` 포함)를 `~/.gemini/config/plugins/`에 복사하거나 심볼릭 링크로 연결합니다.
+
+```bash
+git clone -b main https://github.com/MayMustAI/ai-dev-playbook.git ~/.local/share/ai-dev-playbook
+ln -s ~/.local/share/ai-dev-playbook/plugins/maymust ~/.gemini/config/plugins/maymust
+```
+
+Claude Code CLI·Desktop Code 탭·Codex·Antigravity에서 작동하고, Desktop의 Chat 탭과 Remote 세션에서는 작동하지 않습니다. 요구 사항, 설치 확인, 예전 안내로 설치해 `dev`를 추적하는 경우의 `main` 전환은 [매뉴얼 1장](docs/MANUAL.md#1-설치)을 참고합니다.
 
 ## 일하는 흐름 (스킬이 엮이는 방식)
 

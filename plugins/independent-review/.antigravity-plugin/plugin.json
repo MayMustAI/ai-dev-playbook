@@ -1,0 +1,16 @@
+{
+  "name": "independent-review",
+  "displayName": "Independent Review",
+  "version": "1.2.1",
+  "description": "Independent Claude and Codex review loops for GitHub pull requests and local code changes.",
+  "author": {
+    "name": "MayMust",
+    "url": "https://github.com/MayMustAI"
+  },
+  "homepage": "https://github.com/MayMustAI/ai-dev-playbook",
+  "repository": "https://github.com/MayMustAI/ai-dev-playbook",
+  "suggestedPrompts": [
+    "현재 브랜치에 대해 loop-review를 실행해줘",
+    "이 PR을 claude-review로 독립 리뷰해줘"
+  ]
+}

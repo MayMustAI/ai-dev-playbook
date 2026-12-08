@@ -1,0 +1,17 @@
+{
+  "name": "maymust",
+  "displayName": "MayMust AI Dev Playbook",
+  "version": "0.12.2",
+  "description": "MayMust 팀 공용 작업 지침과 커밋·PR·독립 리뷰·현재 PR head의 머지 게이트·영향 범위·성능 수치 검증·코드 조사·발표 슬라이드 점검",
+  "author": {
+    "name": "MayMust",
+    "url": "https://github.com/MayMustAI"
+  },
+  "homepage": "https://github.com/MayMustAI/ai-dev-playbook",
+  "repository": "https://github.com/MayMustAI/ai-dev-playbook",
+  "suggestedPrompts": [
+    "현재 변경사항을 maymust 컨벤션에 맞춰 커밋해줘",
+    "이 브랜치의 변경사항으로 PR을 생성해줘",
+    "현재 PR 변경사항의 blast-radius를 분석해줘"
+  ]
+}

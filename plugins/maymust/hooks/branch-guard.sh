@@ -166,33 +166,52 @@ def branch(folder):
 
 
 def main():
+    is_antigravity = False
     try:
         data = json.load(sys.stdin)
-        tool_input = data.get("tool_input") or {}
-        command = tool_input.get("command") or tool_input.get("cmd") or ""
+        if "toolCall" in data:
+            is_antigravity = True
+            args = (data.get("toolCall") or {}).get("args") or {}
+            command = args.get("CommandLine") or args.get("command") or ""
+            workspace_paths = data.get("workspacePaths") or []
+            cwd = data.get("cwd") or (workspace_paths[0] if workspace_paths else "") or os.getcwd()
+            workdir = ""
+        else:
+            tool_input = data.get("tool_input") or {}
+            command = tool_input.get("command") or tool_input.get("cmd") or ""
+            cwd = data.get("cwd") or tool_input.get("cwd") or os.getcwd()
+            workdir = tool_input.get("workdir") or ""
         if isinstance(command, list):
             command = shlex.join(str(part) for part in command)
         if "commit" not in command:
+            if is_antigravity:
+                print('{"decision": "allow"}')
             return
-        cwd = data.get("cwd") or tool_input.get("cwd") or os.getcwd()
-        start = os.path.normpath(os.path.join(cwd, tool_input.get("workdir") or ""))
+        start = os.path.normpath(os.path.join(cwd, workdir))
         protected = {}
         for folder in commit_folders(command, start):
             if folder is not None and folder not in protected:
                 protected[folder] = branch(folder)
         protected = {folder: name for folder, name in protected.items() if name in PROTECTED}
     except Exception:
+        if is_antigravity:
+            print('{"decision": "allow"}')
         return
     if not protected:
+        if is_antigravity:
+            print('{"decision": "allow"}')
         return
     targets = ", ".join(f"{folder} ('{name}')" for folder, name in protected.items())
     reason = (f"⚠️ 커밋할 저장소가 보호 브랜치입니다: {targets}. "
               "팀 컨벤션상 dev · main 에는 직접 커밋하지 않습니다 (feature 브랜치 → PR → squash merge). "
               "의도적인 경우(긴급 hotfix · 릴리즈 메타 등)만 계속하세요.")
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
-                                             "permissionDecision": "ask",
-                                             "permissionDecisionReason": reason}},
-                     ensure_ascii=False, indent=2))
+    if is_antigravity:
+        print(json.dumps({"decision": "ask", "reason": reason}, ensure_ascii=False))
+    else:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                                 "permissionDecision": "ask",
+                                                 "permissionDecisionReason": reason}},
+                         ensure_ascii=False, indent=2))
 
 
 main()

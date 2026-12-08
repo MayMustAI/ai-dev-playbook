@@ -1,0 +1,25 @@
+{
+  "maymust-branch-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./hooks/branch-guard.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "maymust-session-start": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/session-start.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

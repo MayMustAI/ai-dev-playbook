@@ -1,0 +1,15 @@
+{
+  "name": "resource-status-sheets",
+  "displayName": "Resource Status Sheets",
+  "version": "1.0.0",
+  "description": "Generate per-person monthly Google Sheets resource reports from DailyUpdates CSV exports.",
+  "author": {
+    "name": "MayMust",
+    "url": "https://github.com/MayMustAI"
+  },
+  "homepage": "https://github.com/MayMustAI/ai-dev-playbook",
+  "repository": "https://github.com/MayMustAI/ai-dev-playbook",
+  "suggestedPrompts": [
+    "DailyUpdates CSV로 이번 달 팀원별 월별 리소스 현황표를 만들어줘"
+  ]
+}

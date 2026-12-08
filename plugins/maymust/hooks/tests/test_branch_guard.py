@@ -118,6 +118,29 @@ class BranchGuardTests(unittest.TestCase):
         self.assertIn(str(self.dev), output["permissionDecisionReason"])
         self.assertIn("dev", output["permissionDecisionReason"])
 
+    def test_antigravity_pre_tool_use_contract(self):
+        dev = shlex.quote(str(self.dev))
+        cases = [
+            ("dev 에서 커밋은 ask", self.dev, "git commit -m test", "ask"),
+            ("feature 에서 git -C dev 커밋은 ask", self.feature, f"git -C {dev} commit -m test", "ask"),
+            ("feature 에서 커밋은 allow", self.feature, "git commit -m test", "allow"),
+            ("일반 명령은 allow", self.dev, "git status", "allow"),
+        ]
+        for label, cwd, cmd, expected in cases:
+            with self.subTest(label):
+                payload = json.dumps({
+                    "hookEventName": "PreToolUse",
+                    "cwd": str(cwd),
+                    "toolCall": {"id": "t1", "name": "run_command", "args": {"CommandLine": cmd}},
+                })
+                result = subprocess.run(["bash", str(HOOK)], input=payload, cwd=self.root, env=ENV,
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                output = json.loads(result.stdout)
+                self.assertEqual(output["decision"], expected)
+                if expected == "ask":
+                    self.assertIn("dev", output["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()

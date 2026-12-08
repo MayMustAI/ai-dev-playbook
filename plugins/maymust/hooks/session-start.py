@@ -4,6 +4,7 @@
 import json
 from pathlib import Path
 import re
+import sys
 
 
 def session_context(plugin_root: Path) -> str:
@@ -21,11 +22,33 @@ def session_context(plugin_root: Path) -> str:
     )
 
 
+def is_antigravity_event(raw_stdin: str) -> bool:
+    try:
+        data = json.loads(raw_stdin) if raw_stdin.strip() else {}
+    except json.JSONDecodeError:
+        return False
+    return isinstance(data, dict) and data.get("hookEventName") == "SessionStart"
+
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parent.parent
-    print(json.dumps({
-        "hookSpecificOutput": {
-            "hookEventName": "SessionStart",
-            "additionalContext": session_context(root),
+    raw = "" if sys.stdin.isatty() else sys.stdin.read()
+    context = session_context(root)
+    if is_antigravity_event(raw):
+        payload = {
+            "injectSteps": [
+                {
+                    "systemMessage": {
+                        "systemMessage": context,
+                    }
+                }
+            ]
         }
-    }, ensure_ascii=False))
+    else:
+        payload = {
+            "hookSpecificOutput": {
+                "hookEventName": "SessionStart",
+                "additionalContext": context,
+            }
+        }
+    print(json.dumps(payload, ensure_ascii=False))
