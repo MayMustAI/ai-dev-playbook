@@ -158,7 +158,7 @@ Claude에서는 같은 이름의 output style(Attention-kind, Spartan, Rundown)�
 
 ### 4.1 브랜치
 
-- `dev`에서 작업 브랜치를 만듭니다. 예: `git switch -c feature/<slug> origin/dev`
+- `dev`에서 작업 브랜치를 만듭니다. 일반 작업은 `feature/<slug>`, QA에서 발견한 버그를 고치거나 기능을 추가하는 작업은 각각 `qa/fix/<slug>`, `qa/feat/<slug>`를 사용할 수 있습니다.
 - `dev`나 `main`에서 직접 커밋하려 하면 확인 창이 뜹니다. 긴급 hotfix처럼 의도한 경우가 아니면 작업 브랜치를 씁니다.
 
 ### 4.2 조사
@@ -192,6 +192,16 @@ Claude에서는 같은 이름의 output style(Attention-kind, Spartan, Rundown)�
 ### 4.7 머지
 
 `/maymust:merge`가 게이트를 확인하고 최종 제목·본문 미리보기를 보여 줍니다. 승인하면 squash로 머지하고, `dev`를 동기화하고, 작업 브랜치를 정리합니다. 릴리즈는 [7장](#7-릴리즈-관리자)을 따릅니다.
+
+### 4.8 QA 카드 등록과 갱신
+
+각 단계의 입력 필드와 기록 예시는 [Notion QA 카드 입력 체크리스트](../plugins/maymust/skills/qa-sync/references/notion-workflow.md)를 참고합니다.
+
+- **등록** — “이 상황 확인하고 QA 카드 템플릿으로 등록해줘”라고 하면 `qa-create`가 기존 카드와 중복되는지 확인하고 프로젝트의 Notion QA DB에 기록합니다. [qa-create](../plugins/maymust/skills/qa-create/SKILL.md)
+- **QA 작업 표시** — QA에서 찾은 버그를 고치면 `qa/fix/workspace-name-reuse`, QA에서 제안된 기능을 추가하면 `qa/feat/volume-upload-progress`처럼 시작합니다. 기존 브랜치에서 이어가거나 변경 성격이 문서·테스트 등이라면 커밋 본문 끝에 `QA: true`를 적습니다. 커밋·PR 제목의 타입은 실제 변경에 맞춰 정합니다.
+- **PR 작성** — `qa/fix/` 또는 `qa/feat/` 브랜치, 이 PR의 `QA: true` 커밋, 사용자의 직접 연결 요청 중 하나가 있을 때만 QA DB에서 카드를 찾습니다. 카드를 확인하면 PR 본문에 링크하고, 후보를 구분하기 어려울 때만 확인합니다. 승인된 카드에는 수정 PR이 열린 뒤 생성일·링크·변경 요약을 남기고, `수정 필요`를 `수정 중`으로 바꿉니다.
+- **머지** — PR에 연결된 카드가 있으면 머지 미리보기에 QA 갱신 내용을 함께 표시합니다. 승인 뒤 실제 머지를 확인하면 `수정 필요`나 `수정 중`을 `재검증 대기`로 바꾸고 PR을 기록합니다. 머지일·대상 브랜치·PR 링크를 남깁니다. 실환경 재검증을 통과했거나 통과 근거를 확인했다면, 해당 수정이 포함된 버전까지 확인하고 `수정 버전`과 `완료` 상태를 함께 기록합니다.
+- **수동 머지나 나중에 확인한 반영 버전** — “이 PR 관련 QA 카드 업데이트해줘”라고 하면 `qa-sync`로 이어서 처리할 수 있습니다. PR의 카드 링크를 먼저 확인하고, 링크가 없으면 PR과 QA 카드의 내용을 대조합니다. [qa-sync](../plugins/maymust/skills/qa-sync/SKILL.md)
 
 ## 5. 스킬 레퍼런스
 

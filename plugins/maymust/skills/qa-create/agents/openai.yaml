@@ -1,0 +1,4 @@
+interface:
+  display_name: "MayMust QA 카드 생성"
+  short_description: "제보한 증상과 근거를 확인해서 Notion QA 카드로 등록"
+  default_prompt: "$maymust:qa-create로 지금 설명한 증상을 확인하고 QA 카드로 등록해줘."

@@ -142,6 +142,7 @@ printf '%s\n' "$MERGE_TITLE" | rg -q \
 5. **제목 게이트 체크** — 7번
    - `PREVIEWED_MERGE_TITLE="$MERGE_TITLE"`, `PREVIEWED_BODY="$STRIPPED_BODY"`, `PREVIEWED_HEAD_SHA="$HEAD_SHA"`, `PREVIEWED_MODE="$MODE"`로 승인 대상을 고정
    - 고정한 제목과 본문, `명사형 끝말=<마지막 동작 명사>` 판정, `머지 방식=<squash|merge commit> (근거=<reason>)`, 원격 head 브랜치 삭제 여부를 미리보기 → 사용자 승인
+   - PR 본문의 `QA 카드` 항목에 카드 링크가 있을 때만 [qa-sync](../qa-sync/SKILL.md)로 연결된 카드와 예상 변경을 확인하고 같은 미리보기에 포함한다. 머지 승인과 함께 해당 Notion 갱신도 승인받을 수 있다. 카드 링크가 없으면 QA DB를 조회하지 않고 기존 머지 절차를 진행한다. QA 카드 확인 실패 또는 갱신 제외는 머지 게이트에 영향을 주지 않는다.
    - 승인 후 제목·본문·머지 방식 또는 PR head가 달라지면 승인 무효. 2번부터 판정·독립 리뷰·CI와 메시지 전체를 다시 검증·미리보기
    - 승인 직후 아래처럼 승인된 스냅샷을 직접 대입하고 이후 재작성 금지
      ```bash
@@ -163,6 +164,7 @@ printf '%s\n' "$MERGE_TITLE" | rg -q \
        --subject "$APPROVED_MERGE_TITLE" --body "$APPROVED_BODY"
      ```
    - 저장소 설정이 merge commit을 허용하지 않아 실패하면 squash로 대체하지 않고 보고한다
+   - QA 갱신이 승인된 경우 GitHub에서 같은 PR의 실제 머지 상태와 머지 시각을 확인한 뒤, 승인된 카드에 [qa-sync의 갱신 절차](../qa-sync/SKILL.md#확인한-근거-반영)를 적용한다. 머지 대기 중이면 카드 갱신도 대기 상태로 보고한다. 갱신이 실패해도 로컬 정리를 진행한다.
 7. **로컬 정리**
    ```bash
    git switch <verified-base-branch>
@@ -172,6 +174,7 @@ printf '%s\n' "$MERGE_TITLE" | rg -q \
    - 확인된 base(`dev` 또는 승인된 통합 base)를 동기화한다. 로컬 작업 브랜치는 safe-delete한다. squash 이후 Git이 삭제를 거부하면 남은 브랜치를 보고하고 보존한다. 장기 브랜치는 로컬에서도 지우지 않는다
 8. **결과 보고**
    - 머지 방식, squash/merge commit 해시, 머지된 PR URL, 현재 브랜치 상태
+   - QA가 연결된 PR이면 카드 갱신 결과나 남은 작업을 함께 보고한다.
 
 ## 금지 사항
 
