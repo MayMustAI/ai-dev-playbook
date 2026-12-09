@@ -142,7 +142,7 @@ printf '%s\n' "$MERGE_TITLE" | rg -q \
 5. **제목 게이트 체크** — 7번
    - `PREVIEWED_MERGE_TITLE="$MERGE_TITLE"`, `PREVIEWED_BODY="$STRIPPED_BODY"`, `PREVIEWED_HEAD_SHA="$HEAD_SHA"`, `PREVIEWED_MODE="$MODE"`로 승인 대상을 고정
    - 고정한 제목과 본문, `명사형 끝말=<마지막 동작 명사>` 판정, `머지 방식=<squash|merge commit> (근거=<reason>)`, 원격 head 브랜치 삭제 여부를 미리보기 → 사용자 승인
-   - PR 본문의 `QA 카드` 항목에 카드 링크가 있을 때만 [qa-sync](../qa-sync/SKILL.md)로 연결된 카드와 예상 변경을 확인하고 같은 미리보기에 포함한다. 머지 승인과 함께 해당 Notion 갱신도 승인받을 수 있다. 카드 링크가 없으면 QA DB를 조회하지 않고 기존 머지 절차를 진행한다. QA 카드 확인 실패 또는 갱신 제외는 머지 게이트에 영향을 주지 않는다.
+   - PR 본문의 `QA 카드` 항목에 있는 링크만 [qa-sync](../qa-sync/SKILL.md)로 확인한다. 검증된 카드의 예상 변경을 미리보기에 표시하고 Notion 갱신도 함께 승인받을 수 있다. 링크가 없거나 카드 확인이 실패하면 대체 카드를 검색하지 않고 해당 카드의 갱신을 건너뛴다. QA 갱신 여부는 머지 게이트에 영향을 주지 않는다.
    - 승인 후 제목·본문·머지 방식 또는 PR head가 달라지면 승인 무효. 2번부터 판정·독립 리뷰·CI와 메시지 전체를 다시 검증·미리보기
    - 승인 직후 아래처럼 승인된 스냅샷을 직접 대입하고 이후 재작성 금지
      ```bash
