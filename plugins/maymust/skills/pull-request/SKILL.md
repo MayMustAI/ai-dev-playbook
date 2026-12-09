@@ -156,7 +156,7 @@ description: MayMust 팀 컨벤션으로 Pull Request를 생성. 브랜치 변�
    - 성능 수치를 본문에 쓰면 `/maymust:benchmark-checklist`로 먼저 검증하고, 대표 수치 하나(단위, 전후, 실행 횟수)만 쓴다
 10. **스크린샷 확인** — UI 변경 감지 시 "Before/After 스크린샷 붙여주세요" 유도. 없으면 `Screenshots` 섹션에 TODO 남김
 11. **최종 본문 프리뷰 → 사용자 승인**
-   - QA 카드가 확인되면 PR 등록 뒤 Notion에 남길 이력과 `수정 필요 → 수정 중` 전환을 미리보기에 표시하고, 카드 갱신도 함께 승인받을 수 있다.
+   - QA 카드가 확인되면 PR 등록 뒤 Notion에 남길 이력과, 현재 상태 및 PR의 역할에 따라 적용할 상태 변경이 있으면 그 변경을 미리보기에 표시한다. 카드 갱신도 함께 승인받을 수 있다.
 12. **draft / ready 확인**
 13. **실행**: `gh pr create --base <base> --head <branch> --title "..." --body "$(cat <<'EOF' ... EOF)"` (draft 시 `--draft`)
 14. **QA 상태 및 등록 이력** — 카드 갱신이 승인됐으면 PR이 실제로 열린 것을 확인하고 [Notion QA 카드 입력 체크리스트](../qa-sync/references/notion-workflow.md)의 PR 등록 단계에 따라 기록한다. Notion 기록이 실패하면 PR은 유지하고 기록 실패를 보고한다.
