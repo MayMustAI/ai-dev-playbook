@@ -1,0 +1,4 @@
+interface:
+  display_name: "MayMust QA 카드 갱신"
+  short_description: "PR 머지와 릴리스 또는 재검증 결과를 관련 QA 카드에 반영"
+  default_prompt: "$maymust:qa-sync로 이 PR과 연결된 QA 카드를 찾아 업데이트해줘."
