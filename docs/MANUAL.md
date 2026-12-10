@@ -195,9 +195,9 @@ Claude에서는 같은 이름의 output style(Attention-kind, Spartan, Rundown)�
 
 ### 4.8 QA 카드 등록과 갱신
 
-각 단계의 입력 필드와 기록 예시는 [Notion QA 카드 입력 체크리스트](../plugins/maymust/skills/qa-sync/references/notion-workflow.md)를 참고합니다.
+각 단계의 입력 필드와 기록 예시는 [Notion QA 카드 입력 체크리스트](../plugins/maymust/skills/qa-sync/references/notion-workflow.md)를 참고합니다. 새 제품의 QA DB가 준비되면 [제품별 QA DB 추가 절차](qa-product-routing.md)를 따릅니다.
 
-- **등록** — “이 상황 확인하고 QA 카드 템플릿으로 등록해줘”라고 하면 `qa-create`가 기존 카드와 중복되는지 확인하고 프로젝트의 Notion QA DB에 기록합니다. [qa-create](../plugins/maymust/skills/qa-create/SKILL.md)
+- **등록** — “이 상황 확인하고 QA 카드 템플릿으로 등록해줘”라고 하면 `qa-create`가 [제품별 연결 목록](../plugins/maymust/skills/qa-create/references/projects.md)에서 대상 QA DB를 확인하고 기존 카드와 중복되는지 확인합니다. 제품이나 DB가 모호할 때만 필요한 정보를 묻습니다. [qa-create](../plugins/maymust/skills/qa-create/SKILL.md)
 - **작업 착수** — “이 QA 건 작업 시작해줘”라고 하면 `qa-sync`가 카드를 확인해 `수정 필요`를 `수정 중`으로 바꿉니다. 진행 이력에는 착수일, 확인된 수정자와 브랜치를 남깁니다.
 - **QA 작업 표시** — QA에서 찾은 버그를 고치면 `qa/fix/workspace-name-reuse`, QA에서 제안된 기능을 추가하면 `qa/feat/volume-upload-progress`처럼 시작합니다. 기존 브랜치에서 이어가거나 변경 성격이 문서·테스트 등이라면 커밋 본문 끝에 `QA: true`를 적습니다. 커밋·PR 제목의 타입은 실제 변경에 맞춰 정합니다.
 - **PR 작성** — `qa/fix/` 또는 `qa/feat/` 브랜치, 이 PR의 `QA: true` 커밋, 사용자의 직접 연결 요청 중 하나가 있을 때만 QA DB에서 카드를 찾습니다. 카드를 확인하면 PR 본문에 링크하고, 후보를 구분하기 어려울 때만 확인합니다. 승인된 카드에는 수정 PR이 열린 뒤 생성일·링크·변경 요약을 남깁니다. 현재 이슈를 해결하는 PR이 열렸고 카드가 `수정 필요` 상태라면 이때 `수정 중`으로 바꿉니다.
