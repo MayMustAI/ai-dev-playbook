@@ -1,6 +1,6 @@
 # 제품별 QA DB 추가 절차
 
-공용 QA 페이지 아래에 제품별 Notion DB를 하나씩 두는 방향이다. Fractos Blue, Fractos Ocean, Fabrix, Stratos는 각 DB와 템플릿이 준비됐을 때 스킬에 연결한다. 현재 자동 연결 대상은 [제품별 연결 목록](../plugins/maymust/skills/qa-create/references/projects.md)에서 확인한다.
+공용 `QA` 팀스페이스 홈(`QA` 페이지) 아래에 제품별 Notion DB를 하나씩 둔다. 현재 연결된 대상은 `Fractos Blue QA`다. Fractos Ocean, Fabrix, Stratos는 각 DB와 템플릿이 준비됐을 때 [제품별 연결 목록](../plugins/maymust/skills/qa-create/references/projects.md)에 추가한다.
 
 ## 새 제품을 연결할 때
 
