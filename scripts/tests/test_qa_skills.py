@@ -56,11 +56,15 @@ class QaSkillTests(unittest.TestCase):
     def test_helpdev_examples_match_tool_arguments(self):
         text = HELPDEV.read_text(encoding="utf-8")
         calls = re.findall(r"`([a-z_]+) (\{.*?\})`", text)
-        self.assertEqual({name: set(json.loads(args)) for name, args in calls}, {
+        expected = {
             "connect_helpdev": set(), "get_product": set(), "disconnect_helpdev": set(),
             "find_specs": {"query"}, "read_spec": {"code"},
             "find_qa": {"query"}, "read_qa": {"number"}, "review_status": {"reviewId"},
-        })
+        }
+        self.assertEqual({name for name, _ in calls}, set(expected))
+        for name, args in calls:
+            with self.subTest(tool=name, args=args):
+                self.assertEqual(set(json.loads(args)), expected[name])
         self.assertIn("`propose_qa`", text)
         create, edit = map(json.loads, re.findall(r"```json\n(.*?)\n```", text, re.S))
         self.assertEqual(set(create), {"title", "type", "symptom"})
