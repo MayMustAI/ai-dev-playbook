@@ -49,7 +49,9 @@ class QaSkillTests(unittest.TestCase):
     def test_helpdev_connects_before_checking_product_and_investigating(self):
         text = HELPDEV.read_text(encoding="utf-8")
         product = text.index("`get_product {}`")
-        self.assertLess(text.index("`connect_helpdev {}`"), product)
+        connect = text.index("`connect_helpdev {}`")
+        self.assertLess(text.index("결과 조회만", text.index("## 연결")), connect)
+        self.assertLess(connect, product)
         self.assertLess(product, text.index("`find_specs "))
         self.assertLess(product, text.index("`find_qa "))
 
