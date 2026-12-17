@@ -37,12 +37,22 @@ class QaSkillTests(unittest.TestCase):
             self.assertEqual(re.findall(r"\]\(([^)]+)\)", matches[0]), [target])
             self.assertTrue((REFERENCES / target).is_file())
 
+    def test_existing_notion_card_edit_bypasses_registration(self):
+        create = (SKILLS / "qa-create/SKILL.md").read_text(encoding="utf-8")
+        description = create.splitlines()[2]
+        self.assertRegex(description, r"HelpDev[^.]*기존 카드[^.]*수정")
+        before_registration = create.split("## Notion QA 카드 등록", 1)[0]
+        self.assertRegex(before_registration, r"Notion[^.]*기존 카드[^.]*수정[^\n]*\(\.\./qa-sync/SKILL.md\)")
+        sync = (SKILLS / "qa-sync/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("요청한 필드만", sync.split("## 관련 카드 찾기", 1)[0])
+
     def test_pr_and_merge_route_before_notion_and_never_propose(self):
         for name in ("pull-request", "merge"):
             text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
             with self.subTest(skill=name):
                 self.assertLess(text.index("(../qa-sync/SKILL.md)"), text.index("HelpDev"))
                 self.assertLess(text.index("HelpDev"), text.index("notion-workflow.md"))
+                self.assertRegex(text, r"HelpDev 연동 대상은[^.]*건너뛴다")
                 self.assertNotIn("propose_qa", text)
                 self.assertNotIn("reviewUrl", text)
 
@@ -84,3 +94,5 @@ class QaSkillTests(unittest.TestCase):
         for field in ("pending", "cancelled", "saved", "number", "cardUrl"):
             self.assertIn(f"`{field}`", status)
         self.assertNotIn("`cardUrl`", review)
+        self.assertRegex(status, r"`saved`일 때만[^.]*`number`[^.]*`cardUrl`")
+        self.assertEqual(status.count("`cardUrl`"), 1)
