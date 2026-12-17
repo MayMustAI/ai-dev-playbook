@@ -29,8 +29,8 @@ MayMust 팀의 AI 기반 개발 방식 — **우리는 이렇게 일합니다.**
 | [`/maymust:self-review`](plugins/maymust/skills/self-review/SKILL.md) | 5단계 루프 step 2. PR 본문의 의도(Why/Design decisions) vs 구현(diff) 매칭 렌즈로 구조화 리뷰. 세션 편향 경고 내장 |
 | [`/maymust:codex-review`](plugins/maymust/skills/codex-review/SKILL.md) | 새 읽기 전용 Codex 세션의 리뷰·최소 수정·재리뷰 루프. PR 통과 시 실제 리뷰한 head SHA에 연결된 마커 생성 |
 | [`/maymust:merge-loop-review-gate`](plugins/maymust/skills/merge-loop-review-gate/SKILL.md) | 머지 전 현재 PR head의 독립 리뷰 통과 마커를 확인. 누락·오래된 마커는 머지 차단. 이미 리뷰된 커밋만 담긴 통합 PR은 사용자 승인으로 면제 |
-| [`/maymust:qa-create`](plugins/maymust/skills/qa-create/SKILL.md) | 제품별 Notion QA DB를 확인하고, QA 제보를 기존 카드에 연결하거나 확인된 템플릿으로 등록 |
-| [`/maymust:qa-sync`](plugins/maymust/skills/qa-sync/SKILL.md) | QA 카드에 착수·PR·머지·릴리스·재검증을 반영. 기존 카드를 안전하게 갱신할 수 없으면 QA 담당자에게 변경안 전달 |
+| [`/maymust:qa-create`](plugins/maymust/skills/qa-create/SKILL.md) | 사용자 제보와 기존 사례를 조사하고 요청에 따라 HelpDev 검토 링크 생성 또는 Notion QA 카드 등록 |
+| [`/maymust:qa-sync`](plugins/maymust/skills/qa-sync/SKILL.md) | HelpDev는 요청한 카드 내용의 수정 검토, Notion은 착수·PR·머지·릴리스·재검증 반영 |
 
 ## 분석 스킬 (pstack 원본 동기화)
 
