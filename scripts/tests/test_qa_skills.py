@@ -1,0 +1,73 @@
+"""Check the QA skill files as installed together by Claude Code and Codex."""
+
+import json
+from pathlib import Path
+import re
+import unittest
+
+
+SKILLS = Path(__file__).resolve().parents[2] / "plugins/maymust/skills"
+REFERENCES = SKILLS / "qa-create/references"
+HELPDEV = REFERENCES / "helpdev.md"
+
+
+def linked_files(path):
+    return [
+        (path.parent / target).resolve()
+        for target in re.findall(r"\]\(([^)#]+\.md)(?:#[^)]*)?\)", path.read_text())
+    ]
+
+
+class QaSkillTests(unittest.TestCase):
+    def test_create_and_sync_share_product_routes_before_notion_workflow(self):
+        routes = REFERENCES / "projects.md"
+        workflow = SKILLS / "qa-sync/references/notion-workflow.md"
+        for name in ("qa-create", "qa-sync"):
+            with self.subTest(skill=name):
+                links = linked_files(SKILLS / name / "SKILL.md")
+                self.assertLess(links.index(routes), links.index(HELPDEV))
+                self.assertLess(links.index(HELPDEV), links.index(workflow))
+                for target in links:
+                    self.assertTrue(target.is_relative_to(SKILLS) and target.is_file(), target)
+
+        rows = routes.read_text().splitlines()
+        for product, target in [("Must Helpdesk", "helpdev.md"), ("Fractos Blue", "fractos-blue.md")]:
+            matches = [line for line in rows if line.startswith(f"| {product}")]
+            self.assertEqual(len(matches), 1, product)
+            self.assertEqual(re.findall(r"\]\(([^)]+)\)", matches[0]), [target])
+            self.assertTrue((REFERENCES / target).is_file())
+
+    def test_pr_and_merge_route_before_notion_and_never_propose(self):
+        for name in ("pull-request", "merge"):
+            text = (SKILLS / name / "SKILL.md").read_text()
+            with self.subTest(skill=name):
+                self.assertLess(text.index("(../qa-sync/SKILL.md)"), text.index("HelpDev"))
+                self.assertLess(text.index("HelpDev"), text.index("notion-workflow.md"))
+                self.assertNotIn("propose_qa", text)
+                self.assertNotIn("reviewUrl", text)
+
+    def test_helpdev_examples_match_tool_arguments(self):
+        text = HELPDEV.read_text()
+        calls = re.findall(r"`([a-z_]+) (\{.*?\})`", text)
+        self.assertEqual({name: set(json.loads(args)) for name, args in calls}, {
+            "connect_helpdev": set(), "get_product": set(), "disconnect_helpdev": set(),
+            "find_specs": {"query"}, "read_spec": {"code"},
+            "find_qa": {"query"}, "read_qa": {"number"}, "review_status": {"reviewId"},
+        })
+        self.assertIn("`propose_qa`", text)
+        create, edit = map(json.loads, re.findall(r"```json\n(.*?)\n```", text, re.S))
+        self.assertEqual(set(create), {"title", "type", "symptom"})
+        self.assertIn(create["type"], {"BUG", "IMPROVEMENT"})
+        self.assertEqual(set(edit), {"number", "expectedVersion", "repro"})
+        self.assertGreater(edit["number"], 0)
+        self.assertGreater(edit["expectedVersion"], 0)
+        self.assertTrue(all(create.values()) and all(edit.values()))
+
+    def test_review_uses_status_response_for_saved_card(self):
+        text = HELPDEV.read_text()
+        review, status = text.split("`review_status ")
+        for field in ("reviewId", "reviewUrl"):
+            self.assertIn(f"`{field}`", review)
+        for field in ("pending", "cancelled", "saved", "number", "cardUrl"):
+            self.assertIn(f"`{field}`", status)
+        self.assertNotIn("`cardUrl`", review)
