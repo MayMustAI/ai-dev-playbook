@@ -14,7 +14,7 @@ HELPDEV = REFERENCES / "helpdev.md"
 def linked_files(path):
     return [
         (path.parent / target).resolve()
-        for target in re.findall(r"\]\(([^)#]+\.md)(?:#[^)]*)?\)", path.read_text())
+        for target in re.findall(r"\]\(([^)#]+\.md)(?:#[^)]*)?\)", path.read_text(encoding="utf-8"))
     ]
 
 
@@ -30,7 +30,7 @@ class QaSkillTests(unittest.TestCase):
                 for target in links:
                     self.assertTrue(target.is_relative_to(SKILLS) and target.is_file(), target)
 
-        rows = routes.read_text().splitlines()
+        rows = routes.read_text(encoding="utf-8").splitlines()
         for product, target in [("Must Helpdesk", "helpdev.md"), ("Fractos Blue", "fractos-blue.md")]:
             matches = [line for line in rows if line.startswith(f"| {product}")]
             self.assertEqual(len(matches), 1, product)
@@ -39,15 +39,22 @@ class QaSkillTests(unittest.TestCase):
 
     def test_pr_and_merge_route_before_notion_and_never_propose(self):
         for name in ("pull-request", "merge"):
-            text = (SKILLS / name / "SKILL.md").read_text()
+            text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
             with self.subTest(skill=name):
                 self.assertLess(text.index("(../qa-sync/SKILL.md)"), text.index("HelpDev"))
                 self.assertLess(text.index("HelpDev"), text.index("notion-workflow.md"))
                 self.assertNotIn("propose_qa", text)
                 self.assertNotIn("reviewUrl", text)
 
+    def test_helpdev_connects_before_checking_product_and_investigating(self):
+        text = HELPDEV.read_text(encoding="utf-8")
+        product = text.index("`get_product {}`")
+        self.assertLess(text.index("`connect_helpdev {}`"), product)
+        self.assertLess(product, text.index("`find_specs "))
+        self.assertLess(product, text.index("`find_qa "))
+
     def test_helpdev_examples_match_tool_arguments(self):
-        text = HELPDEV.read_text()
+        text = HELPDEV.read_text(encoding="utf-8")
         calls = re.findall(r"`([a-z_]+) (\{.*?\})`", text)
         self.assertEqual({name: set(json.loads(args)) for name, args in calls}, {
             "connect_helpdev": set(), "get_product": set(), "disconnect_helpdev": set(),
@@ -64,8 +71,8 @@ class QaSkillTests(unittest.TestCase):
         self.assertTrue(all(create.values()) and all(edit.values()))
 
     def test_review_uses_status_response_for_saved_card(self):
-        text = HELPDEV.read_text()
-        review, status = text.split("`review_status ")
+        text = HELPDEV.read_text(encoding="utf-8")
+        review, status = text.split("`review_status ", maxsplit=1)
         for field in ("reviewId", "reviewUrl"):
             self.assertIn(f"`{field}`", review)
         for field in ("pending", "cancelled", "saved", "number", "cardUrl"):
