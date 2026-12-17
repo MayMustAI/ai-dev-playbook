@@ -213,6 +213,18 @@ Claude에서는 같은 이름의 output style(Attention-kind, Spartan, Rundown)�
 4. **다시 열기** — ‘AI 제안 검토’(`/helpdev/mcp/reviews`) 또는 프로덕트의 검토 탭에서 제안자와 신규·수정 유형별로 대기 제안을 확인합니다. ‘내가 할 일’에는 내 제안만 모든 프로덕트에서 모아 보여 줍니다. 공유 기능 도입 전의 개인 제안은 본인에게만 보입니다. 연결을 끊거나 서버를 다시 시작해도 HelpDev에 다시 로그인하면 기존 검토 링크를 사용할 수 있습니다. 확정하거나 취소한 제안은 대기 목록에서 빠집니다. 원본 QA가 바뀌거나 삭제된 수정 제안은 ‘원본 변경·삭제’ 탭에서 따로 확인합니다.
 5. **결과** — “저장됐는지 확인해 줘”라고 하면 제안을 만든 MCP 연결이 유효할 때만 AI가 처리 결과를 조회하고 저장된 카드의 번호와 링크를 알려줍니다. 연결이 끝났다면 기존 검토 링크를 직접 열어 확인하세요. 상태 동기화와 PR·머지 연동, 사양 수정은 지원하지 않습니다.
 
+##### HelpDev MCP 연결 계획
+
+현재는 로컬에서만 사용합니다. `stdio`와 `Streamable HTTP`는 [MCP 메시지를 전달하는 두 방식](https://modelcontextprotocol.io/specification/latest/basic/transports)입니다.
+
+| 환경 | AI 앱에서 HelpDev에 연결하는 방법 |
+| --- | --- |
+| 로컬 · 현재 | Codex나 Claude Code가 내 PC에서 MCP 서버를 실행하고 `stdio`로 통신합니다. 이 서버가 로컬 HelpDev API를 호출합니다. |
+| 스테이징 · 예정 | 팀 공용 MCP 서버에 HTTPS로 접속하는 `Streamable HTTP`로 전환합니다. 개인별 로그인·승인, 프로덕트별 조회 범위와 접근 회수를 테스트합니다. |
+| 운영 · 예정 | 스테이징 검증 후 운영 전용 주소와 인증·데이터를 분리하고, 허용한 사용자와 프로덕트부터 단계적으로 엽니다. |
+
+현재 로컬 API 주소를 원격에 공개하지 않습니다. 전환 후에도 HelpDev는 요청마다 사용자·프로덕트·허용 작업을 확인하며, AI가 제안한 QA는 사람이 웹에서 확정합니다.
+
 #### Fractos Blue · Notion
 
 각 단계의 입력 필드와 기록 예시는 [Notion QA 카드 입력 체크리스트](../plugins/maymust/skills/qa-sync/references/notion-workflow.md)를 참고합니다. 새 제품의 QA DB가 준비되면 [Notion 제품 추가 절차](qa-product-routing.md#새-제품을-notion에-연결할-때)를 따릅니다. 기존 카드에서 상태·버전·이력을 갱신하는 아래 단계는 [기존 카드 갱신 보호](../plugins/maymust/skills/qa-sync/references/notion-workflow.md#기존-카드-갱신-보호)를 따릅니다. 안전한 쓰기 경로가 없으면 QA 담당자에게 변경안을 전달합니다.
