@@ -3,7 +3,7 @@
 이 문서는 플레이북을 설치하고, 매일의 작업에서 스킬을 쓰고, 문제가 생겼을 때 스스로 해결하는 방법을 정리합니다. 저장소 개요와 스킬 목록은 [README](../README.md)에 있습니다.
 
 - **대상**: 플레이북을 쓰는 팀원, 릴리즈를 맡는 관리자, 스킬을 고치는 개발자
-- **기준 버전**: maymust 0.12.2
+- **기준 버전**: maymust 0.14.0
 
 ## 목차
 
@@ -195,7 +195,27 @@ Claude에서는 같은 이름의 output style(Attention-kind, Spartan, Rundown)�
 
 ### 4.8 QA 카드 등록과 갱신
 
-각 단계의 입력 필드와 기록 예시는 [Notion QA 카드 입력 체크리스트](../plugins/maymust/skills/qa-sync/references/notion-workflow.md)를 참고합니다. 새 제품의 QA DB가 준비되면 [제품별 QA DB 추가 절차](qa-product-routing.md)를 따릅니다. 기존 카드에서 상태·버전·이력을 갱신하는 아래 단계는 [기존 카드 갱신 보호](../plugins/maymust/skills/qa-sync/references/notion-workflow.md#기존-카드-갱신-보호)를 따릅니다. 안전한 쓰기 경로가 없으면 QA 담당자에게 변경안을 전달합니다.
+[제품별 연결 목록](../plugins/maymust/skills/qa-create/references/projects.md)에 따라 한 곳에서만 처리합니다. 제품이 모호하면 한 번 확인합니다. [새 제품 연결과 지원 범위](qa-product-routing.md)를 참고하세요.
+
+#### HelpDev 로컬 시범 운영
+
+사용자가 허용한 로컬 환경에서 합성 데이터로만 테스트합니다. Codex와 Claude Code의 공통 스킬이 `helpdev`라는 이름의 MCP 서버를 사용합니다. 서버는 플러그인에 포함되지 않습니다. 로컬 도구 설정에서 다음과 같이 stdio 실행 정보를 지정합니다. 경로는 Must Helpdesk 작업 사본의 절대 경로로, 포트는 실행 중인 로컬 API 포트로 바꿉니다. 인증 정보나 개인별 설정은 저장소에 넣지 않습니다.
+
+| 항목 | 값 |
+| --- | --- |
+| 서버 이름 | `helpdev` |
+| 실행 명령 | `node` |
+| 인자 두 개 | `["<Must Helpdesk 절대 경로>/apps/api/scripts/helpdev-mcp.mjs", "http://127.0.0.1:4704"]` |
+
+1. **연결** — 본인의 HelpDev 계정과 기기를 확인하고 AI가 표시한 6자리 코드를 5분 안에 직접 입력합니다. 승인 화면에서 프로덕트 하나를 선택합니다. 기본값은 Must Helpdesk(`helpdesk`)입니다. 다른 제품에 연결하려면 새 승인이 필요합니다. 조회와 QA 등록·수정 제안은 승인한 제품에서만 가능합니다. Fractos Blue 등 기존 Notion 제품의 기록 위치는 그대로입니다. ‘내 AI 연결’에서 기기별 활동을 확인하고 개별 또는 전체 연결을 해제할 수 있습니다.
+2. **조사** — “필터를 풀었는데 목록이 비어 있어. 이거 이상한데?”라고 하면 `qa-create`가 제보, 직접 확인한 사실, 관련 사양과 유사 사례를 정리합니다. 이때는 카드나 검토 링크를 만들지 않습니다.
+3. **검토** — “QA에 등록해 줘” 또는 “12번 카드의 재현 방법만 고쳐 줘”라고 하면 [HelpDev 절차](../plugins/maymust/skills/qa-create/references/helpdev.md)에 따라 중복과 변경 범위를 확인합니다. 현재 모든 활성 HelpDev 사용자가 프로덕트별로 새 제안과 제안자의 이름·이메일을 볼 수 있습니다. 제안자는 연결을 승인한 계정입니다. 검토자는 웹에서 내용을 확인한 후 직접 저장하거나 새 등록 제안을 기존 QA와 비교해 합칠 수 있습니다. 실제 처리자는 QA 이력에 남습니다. 제안자만 취소할 수 있으며 취소해도 QA는 바뀌지 않습니다.
+4. **다시 열기** — ‘AI 제안 검토’(`/helpdev/mcp/reviews`) 또는 프로덕트의 검토 탭에서 제안자와 신규·수정 유형별로 대기 제안을 확인합니다. ‘내가 할 일’에는 내 제안만 모든 프로덕트에서 모아 보여 줍니다. 공유 기능 도입 전의 개인 제안은 본인에게만 보입니다. 연결을 끊거나 서버를 다시 시작해도 HelpDev에 다시 로그인하면 기존 검토 링크를 사용할 수 있습니다. 확정하거나 취소한 제안은 대기 목록에서 빠집니다.
+5. **결과** — “저장됐는지 확인해 줘”라고 하면 제안을 만든 MCP 연결이 유효할 때만 AI가 처리 결과를 조회하고 저장된 카드의 번호와 링크를 알려줍니다. 연결이 끝났다면 기존 검토 링크를 직접 열어 확인하세요. 상태 동기화와 PR·머지 연동, 사양 수정은 지원하지 않습니다.
+
+#### Fractos Blue · Notion
+
+각 단계의 입력 필드와 기록 예시는 [Notion QA 카드 입력 체크리스트](../plugins/maymust/skills/qa-sync/references/notion-workflow.md)를 참고합니다. 새 제품의 QA DB가 준비되면 [Notion 제품 추가 절차](qa-product-routing.md#새-제품을-notion에-연결할-때)를 따릅니다. 기존 카드에서 상태·버전·이력을 갱신하는 아래 단계는 [기존 카드 갱신 보호](../plugins/maymust/skills/qa-sync/references/notion-workflow.md#기존-카드-갱신-보호)를 따릅니다. 안전한 쓰기 경로가 없으면 QA 담당자에게 변경안을 전달합니다.
 
 - **등록** — “이 상황 확인하고 QA 카드 템플릿으로 등록해줘”라고 하면 `qa-create`가 [제품별 연결 목록](../plugins/maymust/skills/qa-create/references/projects.md)에서 대상 QA DB를 확인하고 기존 카드와 중복되는지 확인합니다. 제품이나 DB가 모호할 때만 필요한 정보를 묻습니다. [qa-create](../plugins/maymust/skills/qa-create/SKILL.md)
 - **작업 착수** — “이 QA 건 작업 시작해줘”라고 하면 `qa-sync`가 카드를 확인해 `수정 필요`를 `수정 중`으로 바꿉니다. 진행 이력에는 착수일, 확인된 수정자와 브랜치를 남깁니다.
