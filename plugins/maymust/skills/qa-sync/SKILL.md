@@ -5,7 +5,9 @@ description: '"이 QA 건 작업 시작해줘", "이 QA 버그 고쳐줘"처럼 
 
 # QA 카드 연결과 갱신
 
-**어느 단계에서 호출해도** 먼저 [제품별 QA 대상 확인](../qa-create/references/projects.md)을 적용한다.
+기존 **명세**나 **테스트 설계**의 변경안·검토 제안이나 재검증 후보만 요청받으면 [qa-design](../qa-design/SKILL.md)을 사용한다. QA 카드 갱신은 진행하지 않는다.
+
+**카드 작업은 어느 단계에서 호출해도** 먼저 [제품별 QA 대상 확인](../qa-create/references/projects.md)을 적용한다.
 
 - HelpDev 대상의 직접 조회·명시적 내용 수정 요청은 [HelpDev 조사와 사용자 검토](../qa-create/references/helpdev.md)만 적용한다. 착수·상태·PR·머지·릴리스·재검증 동기화는 지원하지 않는다. 이때는 QA 연동을 건너뛰고 사유를 알리며 승인된 개발·GitHub 작업은 계속한다. Notion으로 전환하지 않는다.
 - 아래 모든 단계는 Notion 제품 전용이다.
