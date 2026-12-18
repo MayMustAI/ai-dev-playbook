@@ -1,0 +1,4 @@
+interface:
+  display_name: "MayMust QA 설계"
+  short_description: "기능명세·테스트 설계와 변경 영향 점검, HelpDev 검토 제안"
+  default_prompt: "$maymust:qa-design으로 이 기능의 명세와 인수 조건별 테스트 케이스를 작성해줘."

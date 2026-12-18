@@ -7,8 +7,11 @@ import unittest
 
 
 SKILLS = Path(__file__).resolve().parents[2] / "plugins/maymust/skills"
+DESIGN = SKILLS / "qa-design"
 REFERENCES = SKILLS / "qa-create/references"
 HELPDEV = REFERENCES / "helpdev.md"
+SPEC_REVIEW = DESIGN / "references/spec-review.md"
+IMPACT = DESIGN / "references/impact.md"
 
 
 def linked_files(path):
@@ -19,6 +22,87 @@ def linked_files(path):
 
 
 class QaSkillTests(unittest.TestCase):
+    def test_design_is_self_contained_in_the_installed_skill_tree(self):
+        entry = DESIGN / "SKILL.md"
+        links = linked_files(entry)
+        for name in ("specification.md", "test-design.md", "coverage.md", "impact.md", "spec-review.md"):
+            self.assertIn(DESIGN / "references" / name, links)
+        for path in DESIGN.rglob("*.md"):
+            # The original QA Hub instructions also reference files in inline code.
+            inline = re.findall(r"`([^`\s]+\.md)`", path.read_text(encoding="utf-8"))
+            for target in linked_files(path) + [(path.parent / ref).resolve() for ref in inline]:
+                with self.subTest(path=path, target=target):
+                    self.assertTrue(target.is_relative_to(SKILLS) and target.is_file())
+
+    def test_design_and_card_skills_link_to_each_other_before_card_lookup(self):
+        entry = DESIGN / "SKILL.md"
+        links = linked_files(entry)
+        for name in ("qa-create", "qa-sync"):
+            card = SKILLS / name / "SKILL.md"
+            self.assertIn(card, links)
+            targets = linked_files(card)
+            self.assertLess(targets.index(entry), targets.index(REFERENCES / "projects.md"))
+
+    def test_design_helpdev_examples_only_use_product_scoped_reads(self):
+        entry = DESIGN / "SKILL.md"
+        text = entry.read_text(encoding="utf-8")
+        self.assertIn(REFERENCES / "projects.md", linked_files(entry))
+        self.assertIn(HELPDEV, linked_files(entry))
+        self.assertLess(text.index("(../qa-create/references/projects.md)"), text.index("`get_product "))
+        calls = re.findall(r"`([a-z_]+) (\{.*?\})`", text)
+        fields = {"get_product": set(), "find_specs": {"query"}, "read_spec": {"code"}, "list_specs": {"page"}}
+        self.assertEqual({tool for tool, _ in calls}, set(fields))
+        self.assertEqual(calls[0][0], "get_product")
+        for tool, raw in calls:
+            with self.subTest(tool=tool):
+                args = json.loads(raw)
+                self.assertEqual(set(args), fields[tool])
+                if tool == "list_specs":
+                    self.assertEqual(args, {"page": 1})
+                else:
+                    self.assertTrue(all(isinstance(v, str) and v.strip() for v in args.values()))
+        # Explicit review is the only reference with proposals. The PR path stays read-only.
+        for path in DESIGN.rglob("*.md"):
+            if path != SPEC_REVIEW:
+                self.assertNotRegex(path.read_text(encoding="utf-8"), r"\b(?:propose_\w+|disconnect_helpdev)\b")
+
+    def test_pr_runs_only_the_impact_reference_before_card_routing(self):
+        pr = SKILLS / "pull-request/SKILL.md"
+        targets = linked_files(pr)
+        self.assertLess(targets.index(IMPACT), targets.index(SKILLS / "qa-sync/SKILL.md"))
+        self.assertNotIn(IMPACT, linked_files(SKILLS / "merge/SKILL.md"))
+        self.assertNotIn(SPEC_REVIEW, targets + linked_files(IMPACT))
+        self.assertIn(DESIGN / "SKILL.md", linked_files(IMPACT))
+        for path in (IMPACT, pr):
+            self.assertNotRegex(path.read_text(), r"\b(?:propose_\w+|connect_helpdev|find_qa|read_qa)\b")
+
+    def test_design_proposal_examples_preserve_revisions_and_references(self):
+        text = SPEC_REVIEW.read_text(encoding="utf-8")
+        self.assertIn(DESIGN / "SKILL.md", linked_files(SPEC_REVIEW))
+        self.assertEqual(set(re.findall(r"\bpropose_\w+", text)),
+                         {"propose_spec", "propose_scenario", "propose_test_case"})
+        create, edit, scenario, case = map(json.loads, re.findall(r"```json\n(.*?)\n```", text, re.S))
+        self.assertEqual(set(create), {"code", "fields"})
+        self.assertEqual(set(create["fields"]), {"title", "groupName", "design"})
+        self.assertEqual(set(edit["fields"]), {"behavior"})
+        for payload, field in [(edit, "fields"), (scenario, "scenario"), (case, "testCase")]:
+            self.assertEqual(set(payload), {"code", "expectedVersion", field})
+            self.assertEqual(payload["code"], create["code"])
+            self.assertGreater(payload["expectedVersion"], 0)
+        design = create["fields"]["design"]
+        self.assertEqual(set(design), {"precondition", "criteria", "scenarios", "cases"})
+        self.assertEqual(set(design["criteria"][0]), {"number", "text", "source"})
+        for item in design["scenarios"] + [scenario["scenario"]]:
+            self.assertEqual(set(item), {"code", "title", "flow"})
+        for item in design["cases"] + [case["testCase"]]:
+            self.assertEqual(set(item), {"code", "scenarioCode", "criterionNumber", "title",
+                                         "preparation", "steps", "expected", "ready"})
+            self.assertIn(item["criterionNumber"], [c["number"] for c in design["criteria"]])
+            self.assertIn(item["scenarioCode"], [s["code"] for s in design["scenarios"]])
+            self.assertIs(item["ready"], False)
+        status = re.findall(r"`spec_review_status (\{.*?\})`", text)
+        self.assertEqual([set(json.loads(raw)) for raw in status], [{"reviewId"}])
+
     def test_create_and_sync_share_product_routes_before_notion_workflow(self):
         routes = REFERENCES / "projects.md"
         workflow = SKILLS / "qa-sync/references/notion-workflow.md"

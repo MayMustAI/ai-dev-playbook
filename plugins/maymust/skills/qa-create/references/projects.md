@@ -8,9 +8,11 @@
 | 기존 매핑이 없고 사용자가 HelpDev 로컬 시연 대상으로 지정한 제품 | [HelpDev MCP](helpdev.md) |
 | Fractos Blue 또는 사용자가 지정한 Fractos Blue QA(이전 명칭 `Platform Core QA`) | [Fractos Blue QA](fractos-blue.md) |
 
+`qa-design`에서 명세를 비교하거나 검토를 요청할 때는 위 표로 HelpDev 대상 여부만 확인하고 [명세 조회 절차](../../qa-design/SKILL.md#helpdev-명세-비교)로 돌아간다. 아래 카드 처리 절차는 실행하지 않는다.
+
 사용자 요청, 실제 QA 화면, 같은 QA 작업에서 확인한 제품, 제품 전용 저장소를 우선한다. 여러 제품이 쓰는 저장소·모듈 PR, 브랜치 이름, 비슷한 카드 제목, 링크 하나로 제품을 확정하지 않는다. 이미 확인한 카드의 재현 화면이나 환경이 제품을 구분하고 PR 변경과 일치하면 카드의 제품을 이어서 사용한다. 제품이 불분명하거나 단서가 충돌하면 어느 제품인지 한 번 묻고 이번 작업에 답을 재사용한다. 해소되지 않으면 QA 처리를 보류한다.
 
-- **HelpDev** — Must Helpdesk와 명시적으로 지정한 시연 제품은 사용자 허용 범위의 로컬 합성 데이터에서만 [HelpDev 절차](helpdev.md)를 적용하고 여기서 끝낸다. Notion DB·템플릿·카드 링크로 대체하지 않는다. PR·머지에서는 QA 연동을 건너뛴다.
+- **HelpDev** — Must Helpdesk와 명시적으로 지정한 시연 제품은 사용자 허용 범위의 로컬 합성 데이터에서만 [HelpDev 절차](helpdev.md)를 적용하고 여기서 끝낸다. Notion DB·템플릿·카드 링크로 대체하지 않는다. PR·머지에서는 QA 카드 연동을 건너뛴다.
 - **Notion** — Fractos Blue는 같은 이름의 로컬 합성 제품이 있어도 아래 절차를 따른다. HelpDev 시연 대상으로 지정되지 않은 미등록 제품은 아래 기준으로 해당 제품의 Notion DB를 검증한 뒤 진행한다.
 
 ## Notion 대상 확인
