@@ -74,7 +74,7 @@ class QaSkillTests(unittest.TestCase):
         self.assertNotIn(SPEC_REVIEW, targets + linked_files(IMPACT))
         self.assertIn(DESIGN / "SKILL.md", linked_files(IMPACT))
         for path in (IMPACT, pr):
-            self.assertNotRegex(path.read_text(), r"\b(?:propose_\w+|connect_helpdev|find_qa|read_qa)\b")
+            self.assertNotRegex(path.read_text(encoding="utf-8"), r"\b(?:propose_\w+|connect_helpdev|find_qa|read_qa)\b")
 
     def test_design_proposal_examples_preserve_revisions_and_references(self):
         text = SPEC_REVIEW.read_text(encoding="utf-8")
@@ -82,24 +82,37 @@ class QaSkillTests(unittest.TestCase):
         self.assertEqual(set(re.findall(r"\bpropose_\w+", text)),
                          {"propose_spec", "propose_scenario", "propose_test_case"})
         create, edit, scenario, case = map(json.loads, re.findall(r"```json\n(.*?)\n```", text, re.S))
+
+        def check_code(value):
+            self.assertLessEqual(len(value), 40)
+            self.assertRegex(value, r"^[A-Z0-9]+(?:-[A-Z0-9]+)*$")
+
+        check_code(create["code"])
         self.assertEqual(set(create), {"code", "fields"})
         self.assertEqual(set(create["fields"]), {"title", "groupName", "design"})
         self.assertEqual(set(edit["fields"]), {"behavior"})
         for payload, field in [(edit, "fields"), (scenario, "scenario"), (case, "testCase")]:
             self.assertEqual(set(payload), {"code", "expectedVersion", field})
-            self.assertEqual(payload["code"], create["code"])
+            check_code(payload["code"])
             self.assertGreater(payload["expectedVersion"], 0)
         design = create["fields"]["design"]
         self.assertEqual(set(design), {"precondition", "criteria", "scenarios", "cases"})
         self.assertEqual(set(design["criteria"][0]), {"number", "text", "source"})
         for item in design["scenarios"] + [scenario["scenario"]]:
+            check_code(item["code"])
             self.assertEqual(set(item), {"code", "title", "flow"})
         for item in design["cases"] + [case["testCase"]]:
             self.assertEqual(set(item), {"code", "scenarioCode", "criterionNumber", "title",
                                          "preparation", "steps", "expected", "ready"})
+            check_code(item["code"])
+            check_code(item["scenarioCode"])
+            self.assertIs(type(item["criterionNumber"]), int)
+            self.assertTrue(1 <= item["criterionNumber"] <= 9999)
+            self.assertIs(item["ready"], False)
+        # Only the creation example includes a complete specification to resolve references in.
+        for item in design["cases"]:
             self.assertIn(item["criterionNumber"], [c["number"] for c in design["criteria"]])
             self.assertIn(item["scenarioCode"], [s["code"] for s in design["scenarios"]])
-            self.assertIs(item["ready"], False)
         status = re.findall(r"`spec_review_status (\{.*?\})`", text)
         self.assertEqual([set(json.loads(raw)) for raw in status], [{"reviewId"}])
 

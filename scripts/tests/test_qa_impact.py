@@ -110,6 +110,17 @@ class ImpactTests(unittest.TestCase):
         self.assertFalse(stale["candidates"])
         self.assertEqual(stale["unresolved"][0]["version"], 2)
 
+    def test_release_rejects_boolean_or_float_as_snapshot_revision(self):
+        self.data.update(changes=[], requests=[], releaseSpecs=[
+            {"code": "AUTH-0500", "version": 1, "qaNumbers": []},
+        ])
+        for version in (True, 1.0):
+            with self.subTest(version=version):
+                self.data["specs"][0]["version"] = version
+                report = self.run_tool()
+                self.assertFalse(report["candidates"])
+                self.assertEqual(report["unresolved"][0]["code"], "AUTH-0500")
+
     def test_release_revision_cannot_be_replaced_by_done_or_diff(self):
         self.git("init", "-q")
         self.commit("base")

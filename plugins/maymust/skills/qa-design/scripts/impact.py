@@ -62,7 +62,7 @@ def summarize(data, paths):
         spec = specs.get(code)
         fixed = pinned.get(code, {}).get("version", version)
         if (not spec or type(version) is not int or version < 1 or type(fixed) is not int
-                or spec["version"] != version or fixed != version):
+                or type(spec["version"]) is not int or spec["version"] != version or fixed != version):
             unresolved.append({"source": source, "code": code, "version": version})
             return
         group = groups.setdefault(code, {"version": version, "sources": [], "criteria": []})
