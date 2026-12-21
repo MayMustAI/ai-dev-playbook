@@ -133,12 +133,13 @@ description: MayMust 팀 컨벤션으로 Pull Request를 생성. 브랜치 변�
    - `git log <base>..HEAD --oneline` — 브랜치에 쌓인 모든 커밋 파악
    - `git diff --stat <base>...HEAD` — 파일 수·LOC·모듈 범위 (규모 결정: 소형/중형/대형)
    - `git diff <base>...HEAD` — **실제 diff 내용 정독**. stat 만 읽고 PR 작성 금지. 단, 초대형(>2000 LOC)은 파일 그룹별로 나눠 읽되 전체를 커버할 것
+   - **기능명세 영향** — 제품 동작·화면 흐름·권한·API·데이터 규칙이 바뀌면 QA 표식과 무관하게 [qa-design의 변경 영향 점검](../qa-design/references/impact.md)을 읽기 전용으로 실행한다. 단순 정리·동작 불변이면 생략한다. 명세 누락·재검증 후보와 확인 한계는 대화에서만 알린다. 이 점검으로 카드 검색·연결 승인·제안·PR 본문 변경을 시작하거나 PR을 보류하지 않는다.
 4. **제목 초안**
    - 단일 의미면 해당 커밋 제목 그대로 사용, 여러 커밋이면 **브랜치 전체**를 대표하는 feat/fix 추출
    - "이 PR 이 dev 에 머지되면 git log 에 뭐라고 남길지" 기준으로 결정한다. QA 브랜치 접두어나 카드 유형이 있더라도 제목 타입은 실제 diff를 기준으로 정한다.
 5. **배지 판단** — diff 에서 API 시그니처 변경·migration 파일·auth 코드 변경 감지 시 제안
 6. **본문 초안 작성** — 규모별 템플릿
-   - **QA 카드 연결** — 브랜치명이 `qa/fix/` 또는 `qa/feat/`로 시작하거나, 이 PR에 새로 들어가는 커밋에 `QA: true` 트레일러가 있거나, 사용자가 이 PR에 QA 카드를 연결해 달라고 요청한 경우에만 [qa-sync의 관련 카드 찾기](../qa-sync/SKILL.md#관련-카드-찾기)를 적용한다.
+   - **QA 카드 연결** — 브랜치명이 `qa/fix/` 또는 `qa/feat/`로 시작하거나, 이 PR에 새로 들어가는 커밋에 `QA: true` 트레일러가 있거나, 사용자가 이 PR에 QA 카드를 연결해 달라고 요청한 경우에만 [qa-sync](../qa-sync/SKILL.md)에서 제품을 확인한다. Must Helpdesk 등 HelpDev 연동 대상은 이 절차의 QA 검색·링크·Notion 갱신을 모두 건너뛴다. Notion 제품만 관련 카드 찾기를 이어간다.
    - 커밋 표식은 `git log --no-merges --format='%(trailers:key=QA,valueonly,unfold)' <base>..HEAD`에서 값이 `true`인 줄로 확인한다. 표식이나 직접 연결 요청이 없으면 QA DB를 조회하지 않는다. 브랜치명·커밋 본문에 일반 단어로 적힌 `qa`나 테스트 섹션은 표식으로 취급하지 않는다.
    - 확인한 카드를 재사용하거나 증상과 재현 조건을 대조해 카드를 찾고, 확인한 링크를 본문의 `QA 카드` 항목에 넣는다.
    - QA 링크도 최종 프리뷰에 포함한다. PR 독자가 볼 수 있는 공유 범위를 확인하고, 카드 본문이나 내부 증거는 복사하지 않는다.
@@ -156,10 +157,10 @@ description: MayMust 팀 컨벤션으로 Pull Request를 생성. 브랜치 변�
    - 성능 수치를 본문에 쓰면 `/maymust:benchmark-checklist`로 먼저 검증하고, 대표 수치 하나(단위, 전후, 실행 횟수)만 쓴다
 10. **스크린샷 확인** — UI 변경 감지 시 "Before/After 스크린샷 붙여주세요" 유도. 없으면 `Screenshots` 섹션에 TODO 남김
 11. **최종 본문 프리뷰 → 사용자 승인**
-   - QA 카드가 확인되면 PR 등록 뒤 Notion에 남길 이력과, 현재 상태 및 PR의 역할에 따라 적용할 상태 변경이 있으면 그 변경을 미리보기에 표시한다. [기존 카드 갱신 보호](../qa-sync/references/notion-workflow.md#기존-카드-갱신-보호)에 따라 카드마다 이 시점의 승인 기준과 변경안을 고정하고 갱신을 함께 승인받을 수 있다.
+   - Notion QA 카드가 확인되면 PR 등록 뒤 Notion에 남길 이력과, 현재 상태 및 PR의 역할에 따라 적용할 상태 변경이 있으면 그 변경을 미리보기에 표시한다. [기존 카드 갱신 보호](../qa-sync/references/notion-workflow.md#기존-카드-갱신-보호)에 따라 카드마다 이 시점의 승인 기준과 변경안을 고정하고 갱신을 함께 승인받을 수 있다.
 12. **draft / ready 확인**
 13. **실행**: `gh pr create --base <base> --head <branch> --title "..." --body "$(cat <<'EOF' ... EOF)"` (draft 시 `--draft`)
-14. **QA 상태 및 등록 이력** — 카드 갱신이 승인됐으면 PR이 실제로 열린 것을 확인하고 [qa-sync 갱신 절차](../qa-sync/SKILL.md#확인한-근거-반영)의 PR 등록 단계에 따라 기존 카드 갱신 보호를 적용한다. Notion 기록이 보류되거나 실패하면 PR을 유지하고 결과를 보고한다.
+14. **QA 상태 및 등록 이력** — Notion 카드 갱신이 승인됐으면 PR이 실제로 열린 것을 확인하고 [qa-sync 갱신 절차](../qa-sync/SKILL.md#확인한-근거-반영)의 PR 등록 단계에 따라 기존 카드 갱신 보호를 적용한다. Notion 기록이 보류되거나 실패하면 PR을 유지하고 결과를 보고한다.
 15. **결과 보고** — PR URL · 번호와 QA 기록 결과
 
 ## 금지 사항

@@ -13,7 +13,7 @@ MayMust 팀의 AI 기반 개발 방식 — **우리는 이렇게 일합니다.**
 | `.agents/plugins/marketplace.json` | Codex 마켓플레이스 정의 |
 | `plugins/maymust/.claude-plugin/plugin.json` | Claude Code용 `maymust` 플러그인 매니페스트 |
 | `plugins/maymust/.codex-plugin/plugin.json` | Codex용 `maymust` 플러그인 매니페스트 |
-| `plugins/maymust/skills/` | 팀 워크플로우 9개 + 분석 스킬 4개(pstack 원본 동기화) + 발표 점검 1개 + 공통 지침 1개 + 외부 스킬 6개 |
+| `plugins/maymust/skills/` | 팀 워크플로우 9개(기능명세·테스트 설계 포함) + 분석 스킬 4개(pstack 원본 동기화) + 발표 점검 1개 + 공통 지침 1개 + 외부 스킬 6개 |
 | `plugins/maymust/hooks/` | 세션 시작 공통 지침 주입 및 Claude/Codex별 보호 브랜치 가드 |
 | `plugins/maymust/third-party/` | 외부 스킬의 고정 commit·파일 hash·원본 라이선스 |
 | `plugins/independent-review/` | 범용 독립 리뷰 플러그인 (`claude-review`, `loop-review`) |
@@ -24,13 +24,14 @@ MayMust 팀의 AI 기반 개발 방식 — **우리는 이렇게 일합니다.**
 | 호출 | 역할 |
 | --- | --- |
 | [`/maymust:commit`](plugins/maymust/skills/commit/SKILL.md) | 스테이지된 변경을 팀 컨벤션(Conventional Commits · 한글 본문) 으로 커밋. `meaningful` / `wip` 2 모드 |
-| [`/maymust:pull-request`](plugins/maymust/skills/pull-request/SKILL.md) | 듀얼 오디언스(사람 30초 스캔 + AI claim 검증) 구조의 PR 생성. 5단계 루프 대화형 확인 |
+| [`/maymust:pull-request`](plugins/maymust/skills/pull-request/SKILL.md) | 제품 변경의 명세 영향을 읽기 전용으로 확인하고 사람과 AI가 검토할 PR 생성. 5단계 루프 대화형 확인 |
 | [`/maymust:merge`](plugins/maymust/skills/merge/SKILL.md) | 작업 PR은 squash, 장기 브랜치끼리 합치는 통합 PR은 merge commit으로 판정해 머지 + 게이트(작성자·리뷰·mergeable·CI·명사형 제목). `(#PR)` 접미사와 Self-verification/Screenshots 스트립을 강제하고, 머지 후 base 동기화·작업 브랜치 정리(장기 브랜치는 보존) |
 | [`/maymust:self-review`](plugins/maymust/skills/self-review/SKILL.md) | 5단계 루프 step 2. PR 본문의 의도(Why/Design decisions) vs 구현(diff) 매칭 렌즈로 구조화 리뷰. 세션 편향 경고 내장 |
 | [`/maymust:codex-review`](plugins/maymust/skills/codex-review/SKILL.md) | 새 읽기 전용 Codex 세션의 리뷰·최소 수정·재리뷰 루프. PR 통과 시 실제 리뷰한 head SHA에 연결된 마커 생성 |
 | [`/maymust:merge-loop-review-gate`](plugins/maymust/skills/merge-loop-review-gate/SKILL.md) | 머지 전 현재 PR head의 독립 리뷰 통과 마커를 확인. 누락·오래된 마커는 머지 차단. 이미 리뷰된 커밋만 담긴 통합 PR은 사용자 승인으로 면제 |
-| [`/maymust:qa-create`](plugins/maymust/skills/qa-create/SKILL.md) | 제품별 Notion QA DB를 확인하고, QA 제보를 기존 카드에 연결하거나 확인된 템플릿으로 등록 |
-| [`/maymust:qa-sync`](plugins/maymust/skills/qa-sync/SKILL.md) | QA 카드에 착수·PR·머지·릴리스·재검증을 반영. 기존 카드를 안전하게 갱신할 수 없으면 QA 담당자에게 변경안 전달 |
+| [`/maymust:qa-design`](plugins/maymust/skills/qa-design/SKILL.md) | 기능명세·인수 조건·시나리오·케이스 설계, 변경 영향·누락·재검증 대상 점검과 요청 시 HelpDev 검토 제안 |
+| [`/maymust:qa-create`](plugins/maymust/skills/qa-create/SKILL.md) | 사용자 제보와 기존 사례를 조사하고 요청에 따라 HelpDev 검토 링크 생성 또는 Notion QA 카드 등록 |
+| [`/maymust:qa-sync`](plugins/maymust/skills/qa-sync/SKILL.md) | HelpDev는 요청한 카드 내용의 수정 검토, Notion은 착수·PR·머지·릴리스·재검증 반영 |
 
 ## 분석 스킬 (pstack 원본 동기화)
 
@@ -105,7 +106,7 @@ Claude Code CLI·Desktop Code 탭·Codex에서 작동하고, Desktop의 Chat 탭
 8. (릴리즈) dev → main PR      ← /maymust:pull-request(base main) → /maymust:merge(merge commit, dev 보존) → 팀원 업데이트
 ```
 
-단계별 설명은 [매뉴얼 4장](docs/MANUAL.md#4-일하는-흐름)에 있습니다. QA 제보에서 시작하는 작업은 [QA 카드 등록과 갱신](docs/MANUAL.md#48-qa-카드-등록과-갱신)을 참고하세요.
+단계별 설명은 [매뉴얼 4장](docs/MANUAL.md#4-일하는-흐름)에 있습니다. 기능을 어떻게 검증할지 정할 때는 [기능명세와 테스트 설계](docs/MANUAL.md#49-기능명세와-테스트-설계)를, 제보를 처리할 때는 [QA 카드 등록과 갱신](docs/MANUAL.md#48-qa-카드-등록과-갱신)을 참고하세요.
 
 ## 업데이트
 
