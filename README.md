@@ -1,8 +1,22 @@
 # AI Dev Playbook
 
-MayMust 팀의 AI 기반 개발 방식 — **우리는 이렇게 일합니다.**
+**MayMust v0.15.0** · [릴리스 노트](https://github.com/MayMustAI/ai-dev-playbook/releases/tag/v0.15.0) · [설치](#설치) · [업데이트](#업데이트)
 
 이 레포는 MayMust 팀 컨벤션용 **Claude Code/Codex 플러그인**과 누구나 설치할 수 있는 범용 **Codex 플러그인**을 함께 배포합니다. 설치, 일하는 흐름, 스킬별 사용법, 문제 해결은 **[매뉴얼](docs/MANUAL.md)**에 정리되어 있습니다.
+
+## v0.15.0에서 달라진 점
+
+`/maymust:qa-design`으로 기능명세의 인수 조건마다 테스트 시나리오와 케이스를 연결할 수 있습니다. 제품 동작이 바뀐 PR을 만들 때는 명세 누락과 재검증 후보를 읽기 전용으로 확인해 대화에만 표시합니다.
+
+| 하고 싶은 일 | 요청 예시 |
+| --- | --- |
+| 기능명세 작성 | `/maymust:qa-design 로그인 실패 시 계정 잠금 조건을 코드와 대조해 정리해 줘` |
+| 테스트 누락 확인 | `/maymust:qa-design 이 PR에서 권한이 바뀐 기능과 다시 실행할 테스트를 찾아줘` |
+| 이상 동작 조사 | `/maymust:qa-create 비밀번호를 한 번 틀렸는데 계정이 잠겼어. 기존 제보가 있는지 확인해 줘` |
+
+**Must Helpdesk**는 승인된 로컬 합성 데이터 환경에서 HelpDev MCP를 시범 사용합니다. 사용자가 요청한 검토 제안은 사람이 확인한 뒤 저장합니다. PR·머지 시 QA 상태는 자동으로 바뀌지 않습니다.
+
+**Fractos Blue**는 기존 Notion QA DB와 승인 절차를 유지합니다. 제품이 일치하지 않거나 연결이 실패해도 다른 저장소에 대신 기록하지 않습니다. [제품별 QA 처리 기준](docs/qa-product-routing.md)에서 지원 범위를 확인하세요.
 
 ## 이 레포에 뭐가 있나
 
@@ -70,7 +84,7 @@ MayMust 팀의 AI 기반 개발 방식 — **우리는 이렇게 일합니다.**
 
 ## 설치
 
-변경은 작업 PR로 `dev`에 먼저 머지되고, `dev` → `main` 릴리즈 PR이 머지된 뒤에 팀원에게 배포됩니다. 그래서 설치할 때 **`main` 브랜치를 지정**합니다.
+변경은 작업 PR로 `dev`에 먼저 머지되고, `dev` → `main` 릴리스 PR이 머지된 뒤에 팀원에게 배포됩니다. 그래서 설치할 때 **`main` 브랜치를 지정**합니다.
 
 **Claude Code (CLI · Desktop Code 탭)**: 터미널에서 실행하면 Desktop Code 탭에도 적용됩니다.
 
@@ -91,26 +105,28 @@ Claude Code CLI·Desktop Code 탭·Codex에서 작동하고, Desktop의 Chat 탭
 ## 일하는 흐름 (스킬이 엮이는 방식)
 
 ```
-1. git switch -c <branch>      ← 작업 브랜치 생성 (base: origin/dev)
+1. git fetch origin dev
+   git switch -c <branch> origin/dev ← 최신 dev에서 작업 브랜치 생성
+   /maymust:qa-design          ← (필요할 때) 기능명세와 인수 조건별 테스트 설계
    /maymust:how · /maymust:why ← (필요할 때) 코드 동작과 설계 이유 조사
    (작업 진행)
    /maymust:commit [wip]       ← 중간 커밋 (방향을 바꾼 판단은 본문에 이유를)
    /maymust:benchmark-checklist ← (성능 수치를 다룰 때) 측정 검증
    ...
 2. /maymust:blast-radius       ← (영향이 넓은 변경) 영향 범위 점검과 안전 근거 증명
-3. /maymust:pull-request       ← 설계 판단은 근거와 함께, 검증 상태는 솔직하게 기록하여 PR 생성; 미완료 UI 증거는 draft
+3. /maymust:pull-request       ← 제품 동작 변경 시 명세 영향 확인 후 근거와 검증 결과를 담아 PR 생성 (UI 증거 미완료 시 draft)
 4. /maymust:self-review        ← (/clear 후 권장) PR의 의도와 구현 리뷰
 5. /maymust:codex-review <PR>  ← 독립 리뷰·수정 루프, 현재 head에 통과 마커 생성
 6. (동료 리뷰 — 사람)
 7. /maymust:merge              ← 현재 head 리뷰 마커 + 팀 게이트 확인 후 squash(통합 PR은 merge commit) + 정리
-8. (릴리즈) dev → main PR      ← /maymust:pull-request(base main) → /maymust:merge(merge commit, dev 보존) → 팀원 업데이트
+8. (릴리스) dev → main PR      ← /maymust:pull-request(base main) → /maymust:merge(merge commit, dev 보존) → 팀원 업데이트
 ```
 
 단계별 설명은 [매뉴얼 4장](docs/MANUAL.md#4-일하는-흐름)에 있습니다. 기능을 어떻게 검증할지 정할 때는 [기능명세와 테스트 설계](docs/MANUAL.md#49-기능명세와-테스트-설계)를, 제보를 처리할 때는 [QA 카드 등록과 갱신](docs/MANUAL.md#48-qa-카드-등록과-갱신)을 참고하세요.
 
 ## 업데이트
 
-새 버전은 `main`에 릴리즈된 뒤에 받을 수 있습니다. 릴리즈 후 각 PC에서 다음을 실행하고 새 세션을 시작합니다.
+새 버전은 `main`에 릴리스된 뒤에 받을 수 있습니다. 릴리스 후 각 PC에서 다음을 실행하고 새 세션을 시작합니다.
 
 **Claude Code (CLI · Desktop Code 탭)**: `marketplace update`는 마켓플레이스 사본만 갱신하므로 `plugin update`까지 실행해야 설치 버전이 올라갑니다.
 
@@ -126,8 +142,8 @@ codex plugin marketplace upgrade maymust-ai-dev-playbook
 codex plugin add maymust@maymust-ai-dev-playbook
 ```
 
-릴리즈 절차는 [매뉴얼 7장](docs/MANUAL.md#7-릴리즈-관리자), 업데이트가 반영되지 않을 때의 점검 순서는 [매뉴얼 8장](docs/MANUAL.md#8-문제-해결)에 있습니다.
+릴리스 절차는 [매뉴얼 7장](docs/MANUAL.md#7-릴리즈-관리자), 업데이트가 반영되지 않을 때의 점검 순서는 [매뉴얼 8장](docs/MANUAL.md#8-문제-해결)에 있습니다.
 
 ## 개발
 
-스킬을 고치거나 추가하는 방법, 로컬 시험, 검증 명령, 외부 자료를 들여오는 규칙은 [매뉴얼 9장](docs/MANUAL.md#9-플레이북-개발)에 있습니다. 변경은 브랜치 → PR → 리뷰 → **squash merge**(자체 스킬을 써서 도그푸딩)로 `dev`에 반영하고, 배포는 `dev` → `main` 릴리즈 PR로 합니다.
+스킬을 고치거나 추가하는 방법, 로컬 시험, 검증 명령, 외부 자료를 들여오는 규칙은 [매뉴얼 9장](docs/MANUAL.md#9-플레이북-개발)에 있습니다. 변경은 브랜치 → PR → 리뷰 → **squash merge**(자체 스킬을 써서 도그푸딩)로 `dev`에 반영하고, 배포는 `dev` → `main` 릴리스 PR로 합니다.
