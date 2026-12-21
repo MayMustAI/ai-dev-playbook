@@ -153,6 +153,16 @@ class QaSkillTests(unittest.TestCase):
                 self.assertNotIn("propose_qa", text)
                 self.assertNotIn("reviewUrl", text)
 
+    def test_notion_updates_require_approval_and_confirmed_github_result(self):
+        for name, result in (("pull-request", "PR이 실제로 열린"), ("merge", "실제 머지 상태와 머지 시각")):
+            with self.subTest(skill=name):
+                text = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+                self.assertRegex(
+                    text,
+                    rf"Notion (?:QA |카드 )?갱신이 승인(?:됐으면|된 경우)[^.\n]*{result}"
+                    r"[^.\n]*확인[^.\n]*\(\.\./qa-sync/SKILL\.md#확인한-근거-반영\)",
+                )
+
     def test_helpdev_connects_before_checking_product_and_investigating(self):
         text = HELPDEV.read_text(encoding="utf-8")
         product = text.index("`get_product {}`")

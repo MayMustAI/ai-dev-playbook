@@ -47,6 +47,26 @@ class ImpactTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             return json.loads(result.stdout)
 
+    def test_request_qa_numbers_require_positive_integers_before_deduplication(self):
+        del self.data["changes"]
+        cards = self.data["requests"][0]["qa"]
+        cards.append(dict(cards[0], number=1))
+        for number in (True, 1.0, 0, -1, "1", None):
+            with self.subTest(number=number):
+                cards[0]["number"] = number
+                self.run_tool(error=True)
+
+    def test_request_and_qa_spec_codes_require_lists_of_nonblank_strings(self):
+        del self.data["changes"]
+        request = self.data["requests"][0]
+        for name, item in (("request", request), ("qa", request["qa"][0])):
+            original = item["specCodes"]
+            for codes in ("AB", "", None, {}, [1], [" "], ["AUTH-0500", None]):
+                with self.subTest(source=name, codes=codes):
+                    item["specCodes"] = codes
+                    self.run_tool(error=True)
+            item["specCodes"] = original
+
     def test_whole_branch_missing_mapping_and_done_links_without_mutation(self):
         self.git("init", "-qb", "base")
         self.commit("initial")

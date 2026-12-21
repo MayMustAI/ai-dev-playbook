@@ -52,6 +52,17 @@ def design_rows(design):
     return rows, scenarios, cases
 
 
+def spec_codes(item):
+    codes = item["specCodes"]
+    if not isinstance(codes, list) or any(not isinstance(code, str) or not code.strip() for code in codes):
+        raise ValueError("Expected a list of nonblank spec codes")
+    return codes
+
+
+def valid_qa_number(number):
+    return type(number) is int and number > 0
+
+
 def summarize(data, paths):
     # Each batch contains only the revisions in scope, never "the latest" by default.
     specs = index(data["specs"], "code")
@@ -79,7 +90,7 @@ def summarize(data, paths):
     # A recorded release can include specs with no Git path or completed request.
     for item in pinned.values():
         numbers = item["qaNumbers"]
-        if not isinstance(numbers, list) or any(type(n) is not int or n < 1 for n in numbers):
+        if not isinstance(numbers, list) or any(not valid_qa_number(n) for n in numbers):
             raise ValueError("Expected active QA numbers from the same product")
         source = {"releaseSpec": item["code"], "qaNumbers": sorted(set(numbers))}
         include(source, item["code"], item["version"])
@@ -97,9 +108,11 @@ def summarize(data, paths):
             if completed <= cutoff:
                 continue
         # A request can link different QA cards to different features.
-        links = {code: [] for code in request["specCodes"]}
+        links = {code: [] for code in spec_codes(request)}
         for qa in request.get("qa", []):
-            for code in qa["specCodes"] or [None]:
+            if not valid_qa_number(qa["number"]):
+                raise ValueError("Expected a positive integer QA number")
+            for code in spec_codes(qa) or [None]:
                 numbers = links.setdefault(code, [])
                 if qa["number"] not in numbers:
                     numbers.append(qa["number"])
