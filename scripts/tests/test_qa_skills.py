@@ -12,6 +12,8 @@ REFERENCES = SKILLS / "qa-create/references"
 HELPDEV = REFERENCES / "helpdev.md"
 SPEC_REVIEW = DESIGN / "references/spec-review.md"
 IMPACT = DESIGN / "references/impact.md"
+PRODUCT = DESIGN / "references/product-analysis.md"
+PROMPT = DESIGN / "references/product-analysis-prompt.md"
 
 
 def linked_files(path):
@@ -27,12 +29,58 @@ class QaSkillTests(unittest.TestCase):
         links = linked_files(entry)
         for name in ("specification.md", "test-design.md", "coverage.md", "impact.md", "spec-review.md"):
             self.assertIn(DESIGN / "references" / name, links)
+        for reference in (PRODUCT, PROMPT):
+            self.assertIn(reference, links)
         for path in DESIGN.rglob("*.md"):
             # The original QA Hub instructions also reference files in inline code.
             inline = re.findall(r"`([^`\s]+\.md)`", path.read_text(encoding="utf-8"))
             for target in linked_files(path) + [(path.parent / ref).resolve() for ref in inline]:
                 with self.subTest(path=path, target=target):
                     self.assertTrue(target.is_relative_to(SKILLS) and target.is_file())
+
+    def test_product_analysis_uses_the_existing_design_and_coverage_rules(self):
+        links = linked_files(PRODUCT)
+        for reference in (PROMPT, IMPACT, DESIGN / "SKILL.md"):
+            self.assertIn(reference, links)
+        for name in ("specification.md", "test-design.md", "coverage.md"):
+            self.assertIn(DESIGN / "references" / name, links)
+        # Reading a PR or making a product inventory must not start a different workflow.
+        for source in (SKILLS / "pull-request/SKILL.md", IMPACT):
+            self.assertTrue({PRODUCT, PROMPT}.isdisjoint(linked_files(source)))
+        self.assertNotIn(SPEC_REVIEW, links)
+
+    def test_product_prompt_is_short_standalone_text_for_both_analysis_steps(self):
+        text = PROMPT.read_text(encoding="utf-8")
+        self.assertLessEqual(len(text), 1100)
+        self.assertEqual(linked_files(PROMPT), [])
+        # The caller supplies the product, input data, and response schema.
+        self.assertNotRegex(text, r"[`{}]|https?://|^---|HelpDev|Helpdesk|AUTH-0500")
+        for term in ("최초 진입", "핵심 업무", "API", "인수 조건", "기대 결과", "식별자",
+                     "실행하지 않는다", "인증값", "근거 부족"):
+            self.assertIn(term, text)
+
+    def test_product_example_links_each_case_to_one_declared_condition(self):
+        text = PRODUCT.read_text(encoding="utf-8")
+        conditions = set(re.findall(r"\*\*#(\d+) ", text))
+        rows = [line for line in text.splitlines() if line.startswith("| TS-")]
+        self.assertTrue(conditions)
+        cases = set()
+        scenarios = {}
+        covered = set()
+        for row in rows:
+            scenario, case, condition, preparation, expected = (
+                cell.strip() for cell in row.strip("|").split("|")
+            )
+            code, name = scenario.split(" ", 1)
+            self.assertEqual(scenarios.setdefault(code, name), name)
+            self.assertRegex(case, r"^TC-\d+$")
+            self.assertNotIn(case, cases)
+            self.assertRegex(condition, r"^#\d+$")
+            self.assertTrue(preparation and expected)
+            cases.add(case)
+            covered.add(condition[1:])
+        self.assertEqual(covered, conditions)
+        self.assertGreater(len(cases), len(covered))
 
     def test_design_and_card_skills_link_to_each_other_before_card_lookup(self):
         entry = DESIGN / "SKILL.md"

@@ -44,6 +44,12 @@ the available evidence. Clarify consequential ambiguity while continuing work th
 does not depend on it. Tests should prove behavior or a regression; use proportionate
 checks for documentation and other low-impact changes.
 
+When building a product or changing its behavior, permissions or API contract,
+follow [spec-flow](../spec-flow/SKILL.md) before implementation and check the
+resulting diff. Maintain the affected specs in that product's repo alongside
+the change. Honor existing documentation conventions and explicit scope limits.
+Do not edit specs during analysis-only requests, reviews or PR preparation.
+
 ## Completion: evidence before assertions
 
 Before claiming a task is complete, fixed, or passing, or committing, pushing, or

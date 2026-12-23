@@ -20,7 +20,8 @@ class CommonProfileTests(unittest.TestCase):
     def test_context_has_resolvable_installed_skill_links_and_no_frontmatter(self):
         context = MODULE.session_context(PLUGIN)
         links = re.findall(r"\]\(<([^>]+)>\)", context)
-        self.assertEqual(len(links), 7)
+        self.assertEqual(len(links), 8)
+        self.assertIn(str(PLUGIN / "skills/spec-flow/SKILL.md"), links)
         for path in links:
             self.assertTrue(Path(path).is_file(), path)
             self.assertTrue(Path(path).is_relative_to(PLUGIN))
@@ -44,6 +45,7 @@ class CommonProfileTests(unittest.TestCase):
                     output = json.loads(result.stdout)["hookSpecificOutput"]
                     self.assertEqual(output["hookEventName"], "SessionStart")
                     self.assertIn(str(installed / "skills/karpathy-guidelines/SKILL.md"), output["additionalContext"])
+                    self.assertIn(str(installed / "skills/spec-flow/SKILL.md"), output["additionalContext"])
                     self.assertEqual(result.stderr, "")
 
     def test_missing_profile_fails_instead_of_claiming_it_loaded(self):

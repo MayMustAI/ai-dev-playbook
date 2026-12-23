@@ -1,0 +1,4 @@
+interface:
+  display_name: "MayMust 제품 명세 관리"
+  short_description: "제품 저장소에서 기능과 API·코드 위치·검증 기준을 연결하고 함께 갱신합니다"
+  default_prompt: "$maymust:spec-flow로 이 제품의 기존 명세 위치를 찾고 이번 변경에 맞게 관련 문서와 테스트 설계를 갱신해 줘."
