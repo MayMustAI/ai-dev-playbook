@@ -139,6 +139,7 @@ description: MayMust 팀 컨벤션으로 Pull Request를 생성. 브랜치 변�
    - "이 PR 이 dev 에 머지되면 git log 에 뭐라고 남길지" 기준으로 결정한다. QA 브랜치 접두어나 카드 유형이 있더라도 제목 타입은 실제 diff를 기준으로 정한다.
 5. **배지 판단** — diff 에서 API 시그니처 변경·migration 파일·auth 코드 변경 감지 시 제안
 6. **본문 초안 작성** — 규모별 템플릿
+   - 브랜치에 제품 명세 변경이 있으면 `What changed`에 실제 변경한 기능 ID·조건과 문서 경로를, `Self-verification`에는 확인한 근거를 적는다. 담당자가 판단할 내용은 `Review focus`에 적고 소형 PR이면 `What changed`에 함께 적는다. PR 준비 중 제품 파일을 자동 수정하지 않는다.
    - **QA 카드 연결** — 브랜치명이 `qa/fix/` 또는 `qa/feat/`로 시작하거나, 이 PR에 새로 들어가는 커밋에 `QA: true` 트레일러가 있거나, 사용자가 이 PR에 QA 카드를 연결해 달라고 요청한 경우에만 [qa-sync](../qa-sync/SKILL.md)에서 제품을 확인한다. Must Helpdesk 등 HelpDev 연동 대상은 이 절차의 QA 검색·링크·Notion 갱신을 모두 건너뛴다. Notion 제품만 관련 카드 찾기를 이어간다.
    - 커밋 표식은 `git log --no-merges --format='%(trailers:key=QA,valueonly,unfold)' <base>..HEAD`에서 값이 `true`인 줄로 확인한다. 표식이나 직접 연결 요청이 없으면 QA DB를 조회하지 않는다. 브랜치명·커밋 본문에 일반 단어로 적힌 `qa`나 테스트 섹션은 표식으로 취급하지 않는다.
    - 확인한 카드를 재사용하거나 증상과 재현 조건을 대조해 카드를 찾고, 확인한 링크를 본문의 `QA 카드` 항목에 넣는다.
