@@ -12,16 +12,18 @@ FOLDERS = {
 CODE = r"[A-Z0-9]+(?:-[A-Z0-9]+)*"
 GROUP = re.compile(rf"## ({CODE}) (\S.*)")
 ENTRY = re.compile(rf"- \[({CODE}) ([^\]]+)\]\(([^)]+)\)")
-OPERATION = re.compile(rf"## ({CODE}) (GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD) (/[a-zA-Z0-9_:/{{}}.-]*)")
+OPERATION = re.compile(rf"## (API-{CODE}-[0-9]+) (GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD) (/[a-zA-Z0-9_:/{{}}.-]*)")
+PARAMETER = re.compile(r":[A-Za-z_]\w*|\{[A-Za-z_]\w*\}", re.ASCII)
+PERSONAL_PATH = re.compile(r"(?<![\w./)-])/(?:Users|home|private|etc)/", re.ASCII | re.IGNORECASE)
 CHECKBOX = re.compile(r"^[ \t]*(?:[-*+][ \t]+)?\[([ xX]?)\][ \t]+\S")
 CHECKED = re.compile(r"^[ \t]*(?:(?:[-*+]|[0-9]+[.)])[ \t]+)?\[[xX]\][ \t]+\S")
 LINK = re.compile(r"\[([^\[\]\n]+)\]\(([^()\n]+)\)")
 SENSITIVE = re.compile(
-    r"[\0\ufffd\u202a-\u202e\u2066-\u2069]|(?:https?|file|javascript|data):|</?[a-z][^>]*>"
-    r"|\b(?:gh[pousr]_|github_pat_|sk-|AKIA)[\w-]{10,}|\bbearer\s+\S"
+    r"[\0\ufffd\u202a-\u202e\u2066-\u2069]|(?:https?|javascript|\bfile|\bdata):|</?[a-z][^>]*>"
+    r"|\b(?:gh[pousr]_|github_pat_|sk-|AKIA)[\w-]{10,}|\bbearer(?![ \t]+[가-힣]+(?:$|[\s.,!?)]))\s+\S"
     r"|\beyJ[\w-]+\.[\w-]+\.[\w-]+|-----BEGIN (?:\w+ )?PRIVATE KEY-----"
-    r'|(?:\b(?:authorization|(?:set-)?cookie|password|(?:access[-_]?|refresh[-_]?)?token|api[-_]?key|(?:client[-_]?)?secret)|비밀번호)["\']?\s*[:=]\s*\S'
-    r"|(?<![\w./)-])/(?:Users|home|private|etc)/", re.ASCII | re.IGNORECASE,
+    r'|(?:\b(?:authorization|(?:set-)?cookie|password|(?:access[-_]?|refresh[-_]?)?token|api[-_]?key|(?:client[-_]?)?secret)|비밀번호)["\']?\s*[:=]\s*\S',
+    re.ASCII | re.IGNORECASE,
 )
 
 
@@ -30,11 +32,36 @@ def units(text):
     return len(text.encode("utf-16-le")) // 2
 
 
-def unsafe(line):
-    plain = re.sub(r"\b(?:GET|POST|PATCH|PUT|DELETE) /users/:id(?:/access)?(?=$|[\s`.,)가-힣])", "", line)
-    if SENSITIVE.search(plain):
+def normalized(line):
+    return re.sub(r"^ {0,3}(#{1,3}|-)[ \t]+", r"\1 ", line.rstrip())
+
+
+def public_operation(line):
+    operation = OPERATION.fullmatch(line)
+    if not operation or not operation[3].startswith(("/users/", "/home/")):
+        return False
+    parts = operation[3].split("/")[2:]
+    # Multiple static names are ambiguous with paths inside a personal folder.
+    return (all(re.fullmatch(r"[a-z][a-z0-9_-]*", part) or PARAMETER.fullmatch(part) for part in parts)
+            and (len(parts) == 1 or parts[0] == "me" or any(PARAMETER.fullmatch(part) for part in parts)))
+
+
+def has_personal_path(line, api):
+    if not PERSONAL_PATH.search(line):
+        return False
+    # Operation headings cannot use the sentence punctuation exception for inline examples.
+    if api:
+        line = normalized(line)
+        if line.startswith("## "):
+            return not public_operation(line)
+    paths = re.sub(r"\b(?:GET|POST|PATCH|PUT|DELETE) /users/:id(?:/access)?(?=$|[\s`.,)가-힣])", "", line, flags=re.ASCII)
+    return bool(PERSONAL_PATH.search(paths))
+
+
+def unsafe(line, api=False):
+    if SENSITIVE.search(line) or has_personal_path(line, api):
         return True
-    domains = re.findall(r"(?<=[\w.+-])@([\w-]+(?:\.[\w-]+)+)", plain, re.ASCII)
+    domains = re.findall(r"(?<=[\w.+-])@([\w-]+(?:\.[\w-]+)+)", line, re.ASCII)
     return any(not re.fullmatch(r"\d+\.\d+\.\d+(?:-[a-z\d-]+(?:\.\d+)*)?", d, re.I) for d in domains)
 
 
@@ -63,44 +90,57 @@ def front_matter(lines, path, code, title):
     return data
 
 
-def sections(lines, path, title):
-    if not lines or lines[0] != "# " + title or any(line.startswith("# ") for line in lines[1:]):
-        raise ValueError(f"{path} 첫 제목을 목차와 맞추세요.")
+def sections(lines, path, title, first_line=1):
+    if not lines or lines[0] != "# " + title:
+        raise ValueError(f"{path}:{first_line} 첫 제목을 목차와 맞추세요.")
+    for number, line in enumerate(lines[1:], first_line + 1):
+        if line.startswith("# "):
+            raise ValueError(f"{path}:{number} 문서 첫 줄에만 1단계 제목을 적으세요.")
     starts = [i for i, line in enumerate(lines) if line.startswith(("## ", "### "))]
     for i, end in zip(starts, starts[1:] + [len(lines)]):
-        yield lines[i], [line for line in lines[i+1:end] if line]
+        yield first_line + i, lines[i], lines[i+1:end]
 
 
-def check_design(lines, path, title, is_test):
+def check_api_mentions(body, path, first_line, unlisted_apis):
+    for number, line in enumerate(body, first_line):
+        for operation in re.findall(rf"(?<![A-Za-z0-9-])API-{CODE}(?![A-Za-z0-9-])", line):
+            if operation in unlisted_apis:
+                raise ValueError(f"{path}:{number} 진입과 API에서 언급한 {operation} 항목을 헤더의 apis 목록에 추가하세요.")
+
+
+def check_design(lines, path, title, is_test, first_line=1, unlisted_apis=()):
     required = {"시나리오", "테스트 케이스"} if is_test else {"목적과 범위", "진입과 API", "근거", "인수 조건"}
     if is_test:
-        for line in lines:
+        for number, line in enumerate(lines, first_line):
             if CHECKED.match(line.replace("`", "")):
-                raise ValueError(f"{path} 테스트 설계에는 완료 체크를 표시하지 않습니다.")
+                raise ValueError(f"{path}:{number} 테스트 설계에는 완료 체크를 표시하지 않습니다.")
     counts = set()
     section = None
     if not is_test and not next((row for row in lines[1:] if row), "").startswith("## "):
         raise ValueError(f"{path} 제목 다음에 2단계 제목을 적으세요.")
-    for heading, body in sections(lines, path, title):
+    for number, heading, body in sections(lines, path, title, first_line):
+        location = f"{path}:{number}"
         if heading.startswith("## "):
             section = heading[3:]
             if section in required:
-                if section in {"목적과 범위", "진입과 API", "근거"} and not body:
-                    raise ValueError(f"{path} {section} 본문이 비었습니다.")
+                if section in {"목적과 범위", "진입과 API", "근거"} and not any(body):
+                    raise ValueError(f"{location} {section} 본문이 비었습니다.")
                 required.remove(section)
+            if section == "진입과 API" and unlisted_apis:
+                check_api_mentions(body, path, number + 1, unlisted_apis)
             continue
         kind = heading[4:6]
         expected = {"TS": "시나리오", "TC": "테스트 케이스"} if is_test else {"AC": "인수 조건"}
-        if not heading.startswith(f"### {kind}-") or expected.get(kind) != section or not body:
-            raise ValueError(f"{path} {kind}의 위치와 본문을 확인하세요.")
+        if not heading.startswith(f"### {kind}-") or expected.get(kind) != section or not any(body):
+            raise ValueError(f"{location} {kind}의 위치와 본문을 확인하세요.")
         counts.add(kind)
         if kind == "TS" and not any(re.search(r"(?<![A-Za-z0-9-])AC-[1-9]\d*(?![A-Za-z0-9-])", line) for line in body):
-            raise ValueError(f"{path} {heading.split()[1]}에 인수 조건 번호를 인용하세요.")
+            raise ValueError(f"{location} {heading.split()[1]}에 인수 조건 번호를 인용하세요.")
         if kind == "TC":
             if not any(re.match(r"^[ \t]*[1-9]\d*[.)][ \t]+\S", line) for line in body):
-                raise ValueError(f"{path} {heading.split()[1]}에 번호가 붙은 조작 단계를 작성하세요.")
+                raise ValueError(f"{location} {heading.split()[1]}에 번호가 붙은 조작 단계를 작성하세요.")
             if not any(CHECKBOX.match(line.replace("`", "")) for line in body):
-                raise ValueError(f"{path} {heading.split()[1]}의 기대값은 빈 체크박스로 작성하세요.")
+                raise ValueError(f"{location} {heading.split()[1]}의 기대값은 빈 체크박스로 작성하세요.")
     if required or counts != ({"TS", "TC"} if is_test else {"AC"}):
         raise ValueError(f"{path} 필수 섹션과 AC·TS·TC 항목을 확인하세요.")
 
@@ -135,6 +175,7 @@ class ProductDocs:
         if not 0 < size <= 128 * 1024 or self.size > 8 * 1024 * 1024:
             raise ValueError(f"{path} 파일 크기 또는 전체 문서 용량을 확인하세요.")
         lines = path.read_text(encoding="utf-8").split("\n")
+        api = relative.parent == Path("api")
         for n, line in enumerate(lines, 1):
             if units(line) > 8192:
                 raise ValueError(f"{path}:{n} 한 행에 8192자를 초과할 수 없습니다.")
@@ -149,9 +190,9 @@ class ProductDocs:
                     lines[n-1] = line
                 if "](" in line:
                     raise ValueError(f"{path}:{n} 지원하지 않는 Markdown 링크입니다.")
-            if re.match(r"\s*(?:`{3,}|~{3,})", line) or unsafe(line) or unsafe(line.replace("`", "")):
+            if re.match(r"\s*(?:`{3,}|~{3,})", line) or unsafe(line, api) or unsafe(line.replace("`", ""), api):
                 raise ValueError(f"{path}:{n} 코드 블록·HTML·외부 주소·민감값 여부를 확인하세요.")
-        return [re.sub(r"^ {0,3}(#{1,3}|-)[ \t]+", r"\1 ", line.rstrip()) for line in lines]
+        return [normalized(line) for line in lines]
 
     def register(self, code, kind):
         if code in self.kinds or len(code) > 40:
@@ -201,9 +242,9 @@ class ProductDocs:
         if not any(line.strip() and not line.startswith("#") for line in lines[1:]):
             raise ValueError(f"{path} 문서 본문이 비었습니다.")
         count = 0
-        for heading, body in sections(lines, path, code + " " + title):
-            if not heading.startswith("## ") or not body:
-                raise ValueError(f"{path} 2단계 제목과 본문을 확인하세요.")
+        for number, heading, body in sections(lines, path, code + " " + title):
+            if not heading.startswith("## ") or not any(body):
+                raise ValueError(f"{path}:{number} 2단계 제목과 본문을 확인하세요.")
             if level == "API":
                 match = OPERATION.fullmatch(heading)
                 if not match or not re.fullmatch(re.escape(code) + "-[0-9]+", match[1]):
@@ -234,10 +275,14 @@ class ProductDocs:
             heading = code + " " + title
             start = next((i for i in range(9, len(lines)) if lines[i]), len(lines))
             body = lines[start:]
-            check_design(body, path, heading, False)
+            check_design(body, path, heading, False, first_line=start + 1,
+                         unlisted_apis=self.operations.keys() - meta["apis"])
             check_design(tests, test_path, heading, True)
-            # Keep a test preamble out of the final AC when joining the two documents.
-            yield path, heading, body + ["## 테스트 안내"] + tests[1:]
+            # Replace only the test title so its preamble stays separate and line numbers stay intact.
+            rows = [(f"{path}:{n}", line) for n, line in enumerate(body, start + 1)]
+            tests[0] = "## 테스트 안내"
+            rows.extend((f"{test_path}:{n}", line) for n, line in enumerate(tests, 1))
+            yield path, heading, rows
         for kind in ("features", "tests"):
             for group in sorted((self.root / kind).iterdir()):
                 if group.is_symlink() or not group.is_dir():

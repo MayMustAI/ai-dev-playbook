@@ -107,6 +107,27 @@ class ProductDocsTests(unittest.TestCase):
                               ("GET /auth/me", "QUERY /auth/me"), ("GET /auth/me", "GET /auth/me?q=a"),
                               ("# API-AUTH 인증 API", "# API-AUTH 새 제목"))
 
+    def test_entry_api_mentions_must_be_in_the_header_before_reverse_lookup(self):
+        source = self.feature.read_text(encoding="utf-8").replace(", API-AUTH-002]", "]")
+        for mention in ["API-AUTH-002가", "`API-AUTH-002`가", "[API-AUTH-002](../../api/auth.md)가"]:
+            with self.subTest(mention=mention):
+                self.feature.write_text(source.replace("API-AUTH-002가", mention), encoding="utf-8")
+                error = self.check("--related", "API-AUTH-002", valid=False)
+                self.assertIn("features/auth/AUTH-0500.md:18 ", error)
+                self.assertIn("API-AUTH-002", error)
+                self.assertIn("apis", error)
+        self.feature.write_text(source.replace("apis: [API-AUTH-001]", "apis: []"), encoding="utf-8")
+        self.assertIn("API-AUTH-001", self.check(valid=False))
+
+    def test_entry_only_requires_registered_operation_tokens(self):
+        source = self.feature.read_text(encoding="utf-8").replace(", API-AUTH-002]", "]")
+        source = source.replace("API-AUTH-002가", "API-AUTH 문서의 GET /auth/me가")
+        source = source.replace("## 근거", "X-API-AUTH-002, API-AUTH-002-OTHER, API-AUTH-002A\n\n## 근거\n\nAPI-AUTH-002")
+        self.feature.write_text(source, encoding="utf-8")
+        self.assertIn("API-AUTH-002 → 연결한 기능 없음", self.check("--related", "API-AUTH-002"))
+        self.feature.write_text(source.replace("API-AUTH-001이", "로그인 요청이"), encoding="utf-8")
+        self.assertIn("API-AUTH-001 → AUTH-0500", self.check("--related", "API-AUTH-001"))
+
     def test_registry_category_and_file_name_must_agree(self):
         self.invalid_variants(self.registry, ("## MODULE 소스코드", "## ARCH 소스코드"),
                               ("[기능명세]", "[다른 이름]"), ("## MODULE 소스코드", "## MODULE " + "제" * 101),
@@ -123,6 +144,28 @@ class ProductDocsTests(unittest.TestCase):
         self.invalid_variants(self.feature, ("### AC-2", "### AC-3"), ("## 근거", "## 추가"),
                               ("## 목적과 범위", "도입문\n## 목적과 범위"),
                               ("### AC-1", "### ACX 제목\n본문\n### AC-1"))
+
+    def test_duplicate_headings_and_dangling_references_use_original_locations(self):
+        feature = self.feature.read_text(encoding="utf-8").replace("# AUTH-0500", "\n\n# AUTH-0500")
+        self.feature.write_text(feature.replace("### AC-2", "### AC-1"), encoding="utf-8")
+        tests = self.test_doc.read_text(encoding="utf-8").replace("## 시나리오", "공통 준비\n\n## 시나리오")
+        tests = tests.replace("(AC-1)", "(AC-2)").replace("### TC-02", "### TC-01")
+        self.test_doc.write_text(tests, encoding="utf-8")
+        error = self.check(valid=False)
+        self.assertIn("features/auth/AUTH-0500.md:32 AC-1 중복", error)
+        self.assertIn("tests/auth/AUTH-0500.md:26 TC-01 중복", error)
+        self.assertIn("tests/auth/AUTH-0500.md:26 이 기능에 없는 AC-2 참조", error)
+        self.assertIn("tests/auth/AUTH-0500.md:9 TS-01 본문의 AC-2", error)
+
+    def test_malformed_headings_use_original_locations(self):
+        for path, old, new, line in [(self.feature, "### AC-2", "### AC-0", 30),
+                                     (self.test_doc, "### TS-02", "### TS-00", 9),
+                                     (self.test_doc, "### TC-02", "### TC-00", 24)]:
+            with self.subTest(heading=new):
+                source = path.read_text(encoding="utf-8")
+                path.write_text(source.replace(old, new), encoding="utf-8")
+                self.assertIn(f"{path.relative_to(self.root)}:{line} AC·TS·TC 제목", self.check(valid=False))
+                path.write_text(source, encoding="utf-8")
 
     def test_expectations_are_not_execution_results(self):
         self.invalid_variants(self.test_doc, *(("- [ ] E1", value) for value in (
@@ -145,7 +188,8 @@ class ProductDocsTests(unittest.TestCase):
         raw = self.test_doc.read_text(encoding="utf-8").replace("## 시나리오", intro + "\n\n## 시나리오")
         self.test_doc.write_text(raw, encoding="utf-8")
         product_docs = runpy.run_path(str(CHECK.with_name("spec_v2.py")))["ProductDocs"]
-        (_, _, rows), = product_docs(self.root).features()
+        (_, _, records), = product_docs(self.root).features()
+        rows = [line for _, line in records]
         self.assertLess(rows.index("### AC-2 인증 실패"), rows.index("## 테스트 안내"))
         self.assertLess(rows.index("## 테스트 안내"), rows.index(intro))
         self.assertLess(rows.index(intro), rows.index("## 시나리오"))
@@ -153,7 +197,7 @@ class ProductDocsTests(unittest.TestCase):
         self.invalid_variants(self.test_doc, (intro, "1. [x] " + intro), (intro, "1) [X] " + intro))
         ac = self.feature.read_text(encoding="utf-8").split("### AC-2")[0] + "### AC-2 인증 실패\n"
         self.feature.write_text(ac, encoding="utf-8")
-        self.check(valid=False)
+        self.assertIn("features/auth/AUTH-0500.md:30 ", self.check(valid=False))
 
     def test_orphan_tests_and_extra_headings(self):
         extra = self.test_doc.with_name("AUTH-0910.md")

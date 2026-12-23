@@ -28,44 +28,49 @@ def lines(path):
 
 
 def check_feature(path, title, content=None):
-    ids, headings = set(), []
-    pairs, mentions = set(), set()
+    ids, used, mentions = {}, {}, {}
+    pairs, headings = set(), []
     scenario = None
-    records = lines(path) if content is None else enumerate(content, 1)
-    for n, line in records:
+    cases_location = path
+    if content is None:
+        content = ((f"{path}:{n}", line) for n, line in lines(path))
+    for location, line in content:
         if line.startswith(("# ", "## ", "### ")):
             scenario = None
+        if line == "## 테스트 케이스":
+            cases_location = location
         if scenario:
             for ac in re.findall(r"(?<![A-Za-z0-9-])AC-[0-9]+(?![A-Za-z0-9-])", line):
-                mentions.add((scenario, ac))
+                mentions.setdefault((scenario, ac), location)
         if line.startswith("# "):
             headings.append(line[2:])
         if not line.startswith(("### AC-", "### TS-", "### TC-")):
             continue
         match = ITEM.fullmatch(line) or CASE.fullmatch(line)
         if not match:
-            yield f"{path}:{n} AC·TS·TC 제목 형식을 확인하세요."
+            yield f"{location} AC·TS·TC 제목 형식을 확인하세요."
             continue
         code, *refs = match.groups()
         if code in ids:
-            yield f"{path}:{n} {code} 중복"
-        ids.add(code)
+            yield f"{location} {code} 중복"
+        ids.setdefault(code, location)
         if code.startswith("TS-"):
             scenario = code
         elif refs:
             pairs.add(tuple(refs))
-    used = {ref for pair in pairs for ref in pair}
-    for ts, ac in sorted(mentions - pairs):
-        yield f"{path} {ts} 본문의 {ac}에 대응하는 TC가 없습니다."
+            for ref in refs:
+                used.setdefault(ref, location)
+    for ts, ac in sorted(mentions.keys() - pairs):
+        yield f"{mentions[ts, ac]} {ts} 본문의 {ac}에 대응하는 TC가 없습니다."
     if headings != [title]:
         yield f"{path} 제목은 목차와 같은 '# {title}' 한 개여야 합니다."
     if not used:
-        yield f"{path} 연결된 TC가 없습니다."
-    for code in sorted(used - ids):
-        yield f"{path} 이 기능에 없는 {code} 참조"
-    for code in sorted(ids - used):
+        yield f"{cases_location} 연결된 TC가 없습니다."
+    for code in sorted(used.keys() - ids.keys()):
+        yield f"{used[code]} 이 기능에 없는 {code} 참조"
+    for code in sorted(ids.keys() - used.keys()):
         if not code.startswith("TC-"):
-            yield f"{path} {code}에 연결된 TC가 없습니다."
+            yield f"{ids[code]} {code}에 연결된 TC가 없습니다."
 
 
 def check_legacy(root):
