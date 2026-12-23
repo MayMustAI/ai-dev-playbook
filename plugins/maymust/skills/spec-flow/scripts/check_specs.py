@@ -116,7 +116,8 @@ def validate(root, related):
     if root.is_symlink():
         raise ValueError("명세 루트에 심볼릭 링크를 지정할 수 없습니다.")
     # When invoked at the docs root we never fall back to old data on a v2 error.
-    if root.name == "specs" or (root / "index.md").is_file() and not (root / "README.md").exists():
+    legacy_index = (root / "index.md").is_file() and not (root / "README.md").exists()
+    if root.name == "specs" or (legacy_index and root.name != "docs" and not (root / "features").exists()):
         if related:
             raise ValueError("--related는 제품 문서 v2에서만 지원합니다.")
         return list(check_legacy(root))

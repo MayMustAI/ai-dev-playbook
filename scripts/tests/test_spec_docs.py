@@ -70,6 +70,11 @@ class ProductDocsTests(unittest.TestCase):
              "2. 양식을 제출하고 이동한 화면을 확인한다.", "시험 계정을 준비한다."),
         )
 
+    def test_missing_product_readme_cannot_switch_to_legacy_index(self):
+        shutil.copytree(SKILL / "assets/example", self.root, dirs_exist_ok=True)
+        self.registry.unlink()
+        self.check(valid=False)
+
     def test_bad_v2_does_not_load_legacy_documents(self):
         shutil.copytree(SKILL / "assets/example", self.root / "specs")
         self.invalid_variants(self.registry, ("spec-flow-v2", "spec-flow-v3"))
