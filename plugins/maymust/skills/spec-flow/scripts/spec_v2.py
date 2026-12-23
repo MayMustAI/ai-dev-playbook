@@ -13,14 +13,15 @@ CODE = r"[A-Z0-9]+(?:-[A-Z0-9]+)*"
 GROUP = re.compile(rf"## ({CODE}) (\S.*)")
 ENTRY = re.compile(rf"- \[({CODE}) ([^\]]+)\]\(([^)]+)\)")
 OPERATION = re.compile(rf"## (API-{CODE}-[0-9]+) (GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD) (/[a-zA-Z0-9_:/{{}}.-]*)")
-PARAMETER = re.compile(r":[A-Za-z_]\w*|\{[A-Za-z_]\w*\}", re.ASCII)
+PARAMETER = re.compile(r":[A-Za-z_][\w-]*|\{[A-Za-z_][\w-]*\}", re.ASCII)
 PERSONAL_PATH = re.compile(r"(?<![\w./)-])/(?:Users|home|private|etc)/", re.ASCII | re.IGNORECASE)
 CHECKBOX = re.compile(r"^[ \t]*(?:[-*+][ \t]+)?\[([ xX]?)\][ \t]+\S")
 CHECKED = re.compile(r"^[ \t]*(?:(?:[-*+]|[0-9]+[.)])[ \t]+)?\[[xX]\][ \t]+\S")
 LINK = re.compile(r"\[([^\[\]\n]+)\]\(([^()\n]+)\)")
 SENSITIVE = re.compile(
-    r"[\0\ufffd\u202a-\u202e\u2066-\u2069]|(?:https?|javascript|\bfile|\bdata):|</?[a-z][^>]*>"
-    r"|\b(?:gh[pousr]_|github_pat_|sk-|AKIA)[\w-]{10,}|\bbearer(?![ \t]+[가-힣]+(?:$|[\s.,!?)]))\s+\S"
+    r"[\0\ufffd\u202a-\u202e\u2066-\u2069]|(?:https?|javascript):|\b(?:file|data):(?![ \t]+[가-힣])|</?[a-z][^>]*>"
+    r"|\b(?:gh[pousr]_|github_pat_|sk-|AKIA)[\w-]{10,}"
+    r"""|\bbearer(?![ \t]+[가-힣]+(?:\(JWT\))?(?:[ \t]+[가-힣]|[ \t]*(?:$|[`.,!?)'"’”])))\s+\S"""
     r"|\beyJ[\w-]+\.[\w-]+\.[\w-]+|-----BEGIN (?:\w+ )?PRIVATE KEY-----"
     r'|(?:\b(?:authorization|(?:set-)?cookie|password|(?:access[-_]?|refresh[-_]?)?token|api[-_]?key|(?:client[-_]?)?secret)|비밀번호)["\']?\s*[:=]\s*\S',
     re.ASCII | re.IGNORECASE,
@@ -36,24 +37,28 @@ def normalized(line):
     return re.sub(r"^ {0,3}(#{1,3}|-)[ \t]+", r"\1 ", line.rstrip())
 
 
-def public_operation(line):
-    operation = OPERATION.fullmatch(line)
-    if not operation or not operation[3].startswith(("/users/", "/home/")):
-        return False
-    parts = operation[3].split("/")[2:]
+def public_operation(path):
+    root, *parts = path[1:].split("/")
+    # A parameter ending in '}' before a nested resource is not the start of a local path.
+    if not PERSONAL_PATH.match(path):
+        nested = re.sub(r"/\{[A-Za-z_][\w-]*\}(?=/(?:users|home)/)", "/id", path, flags=re.ASCII)
+        return not PERSONAL_PATH.search(nested)
     # Multiple static names are ambiguous with paths inside a personal folder.
-    return (all(re.fullmatch(r"[a-z][a-z0-9_-]*", part) or PARAMETER.fullmatch(part) for part in parts)
+    return (root in {"users", "home"}
+            and all(re.fullmatch(r"[a-zA-Z0-9_][\w-]*", part, re.ASCII) or PARAMETER.fullmatch(part) for part in parts)
             and (len(parts) == 1 or parts[0] == "me" or any(PARAMETER.fullmatch(part) for part in parts)))
 
 
 def has_personal_path(line, api):
+    if api and (operation := OPERATION.fullmatch(normalized(line))):
+        path = operation[3]
+        if "//" in path or any(part in {".", ".."} for part in path.split("/")):
+            return True
+        return bool(PERSONAL_PATH.search(path)) and not public_operation(path)
     if not PERSONAL_PATH.search(line):
         return False
-    # Operation headings cannot use the sentence punctuation exception for inline examples.
-    if api:
-        line = normalized(line)
-        if line.startswith("## "):
-            return not public_operation(line)
+    if api and normalized(line).startswith("## "):
+        return True
     paths = re.sub(r"\b(?:GET|POST|PATCH|PUT|DELETE) /users/:id(?:/access)?(?=$|[\s`.,)가-힣])", "", line, flags=re.ASCII)
     return bool(PERSONAL_PATH.search(paths))
 
@@ -70,6 +75,7 @@ def front_matter(lines, path, code, title):
     if len(lines) < 10 or lines[0] != "---" or lines[8] != "---":
         raise ValueError(f"{path} 파일 처음에 ---로 감싼 7개 필드가 필요합니다.")
     data = {}
+    field_lines = {}
     for n, line in enumerate(lines[1:8], 2):
         key, sep, value = line.partition(": ")
         if not sep or key not in keys or key in data or value != value.strip():
@@ -81,13 +87,14 @@ def front_matter(lines, path, code, title):
             if len(value) != len(set(value)):
                 raise ValueError(f"{path}:{n} {key}에 중복된 ID가 있습니다.")
         data[key] = value
+        field_lines[key] = n
     if title[0] in "!&*|>{}[]#'\"" or " #" in title or ": " in title:
         raise ValueError(f"{path} title에는 평문 제목만 사용하세요.")
     if (data["id"], data["title"], data["domain"]) != (code, title, path.parent.name):
         raise ValueError(f"{path} 헤더와 목차 ID·제목·도메인을 대조하세요.")
     if data["status"] not in {"active", "draft", "deprecated"}:
         raise ValueError(f"{path} status는 active, draft, deprecated 중 하나입니다.")
-    return data
+    return data, field_lines
 
 
 def sections(lines, path, title, first_line=1):
@@ -251,7 +258,7 @@ class ProductDocs:
             if level == "API":
                 match = OPERATION.fullmatch(heading)
                 if not match or not re.fullmatch(re.escape(code) + "-[0-9]+", match[1]):
-                    raise ValueError(f"{path} API 작업 ID·메서드·경로를 확인하세요.")
+                    raise ValueError(f"{path}:{number} API 작업 ID·메서드·경로를 확인하세요.")
                 self.register(match[1], "OPERATION")
                 self.operations[match[1]] = code
                 count += 1
@@ -266,12 +273,12 @@ class ProductDocs:
             test_path = Path("tests") / path.relative_to("features")
             paths.update([path, test_path])
             lines, tests = self.read(path), self.read(test_path)
-            meta = front_matter(lines, path, code, title)
+            meta, field_lines = front_matter(lines, path, code, title)
             for field, allowed in [("apis", {"OPERATION"}), ("modules", {"MODULE"}),
                                    ("refs", FOLDERS.keys() - {"API", "MODULE"})]:
                 for target in meta[field]:
                     if self.kinds.get(target) not in allowed:
-                        raise ValueError(f"{path} {field}의 {target} 대상이나 유형을 확인하세요.")
+                        raise ValueError(f"{path}:{field_lines[field]} {field}의 {target} 대상이나 유형을 확인하세요.")
                     self.backrefs[target].add(code)
                     if field == "apis":
                         self.backrefs[self.operations[target]].add(code)

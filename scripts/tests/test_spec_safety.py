@@ -28,12 +28,16 @@ class SpecSafetyTests(unittest.TestCase):
             "GET /users/{id}", "GET /users/me", "PATCH /users/:id/roles", "POST /users/search",
             "PUT /users/me/roles", "DELETE /users/{userId}/roles/:roleId", "GET /home/summary",
             "OPTIONS /home/dashboard", "HEAD /home/:teamId/activity",
+            "GET /organizations/{orgId}/users/{userId}", "GET /organizations/:orgId/users/:userId",
+            "GET /organizations/{orgId}/home/summary", "GET /users/{id}/loginHistory",
+            "GET /users/me/2fa", "GET /users/{user-id}",
         ):
             with self.subTest(request=request):
                 operations = self.read(f"  ##  API-AUTH-001 {request}\r\n동작")
                 self.assertEqual(operations, {"API-AUTH-001": "API-AUTH"})
 
     def test_prose_and_existing_inline_paths(self):
+        self.read("## API-AUTH-001 GET /auth\n`Bearer 토큰`\nBearer 토큰(JWT)\ndata: 응답 본문\nfile: 첨부 파일")
         self.read("## API-AUTH-001 GET /auth\nmetadata: 설명\nprofile: 표시 정보\nBearer 토큰으로 인증한다\n"
                   "Bearer 설명\nGET /users/:id\nPATCH /users/:id/access")
 
@@ -45,6 +49,7 @@ class SpecSafetyTests(unittest.TestCase):
         for path in (
             "/Users/example/private", "/users/example/private", "/home/example/private", "/etc/passwd", "/private/tmp",
             "/users/:id/../private", "/users/:id./..", "/home/./summary", "/users/me//roles", "/users/me/ghp_1234567890",
+            "/private/{orgId}/users/{id}", "/org/{id}/../users/{id}", "/org/{id}/Users/example/private",
         ):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 self.read(f"## API-AUTH-001 GET {path}\n동작")
@@ -53,6 +58,8 @@ class SpecSafetyTests(unittest.TestCase):
         for value in (
             "/Users/example/private", "GET /users/example/private", "GET /users/me", "GET /home/summary",
             "Bearer abc123", "Bearer 설명123", "Bearer 설명 token=example", "Authorization: Bearer 설명",
+            "Bearer 토큰 abc123xyz", "Bearer 토큰 a1b2c3d4e5f6g7h8", "Bearer 토큰(JWT) abc123",
+            "file: /tmp/example", "data: text/plain,example", "메모}/users/example",
             "password: 8자 이상", "token`: example", "metadata: data:text/plain,example", "profile: FILE:///path",
             "javascript:void(0)", "https://example.invalid", "data:text/plain,example", "file:///tmp/example",
         ):

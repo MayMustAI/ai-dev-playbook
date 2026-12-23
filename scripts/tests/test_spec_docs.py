@@ -107,6 +107,21 @@ class ProductDocsTests(unittest.TestCase):
                               ("GET /auth/me", "QUERY /auth/me"), ("GET /auth/me", "GET /auth/me?q=a"),
                               ("# API-AUTH 인증 API", "# API-AUTH 새 제목"))
 
+    def test_invalid_api_heading_reports_its_original_line(self):
+        text = self.api.read_text(encoding="utf-8").replace("## API-AUTH-002 GET", "\n\n## API-AUTH-002 QUERY")
+        self.api.write_text(text, encoding="utf-8")
+        self.assertIn("api/auth.md:11 API 작업", self.check(valid=False))
+
+    def test_invalid_targets_report_the_reordered_header_line(self):
+        lines = self.feature.read_text(encoding="utf-8").splitlines()
+        lines[1:8] = reversed(lines[1:8])
+        for number, field, target in [(2, "refs", "PRODUCT-OVERVIEW"), (3, "modules", "MODULE-AUTH"),
+                                      (4, "apis", "API-AUTH-002")]:
+            with self.subTest(field=field):
+                text = "\n".join(lines).replace(target, "MISSING", 1)
+                self.feature.write_text(text, encoding="utf-8")
+                self.assertIn(f"features/auth/AUTH-0500.md:{number} {field}의 MISSING", self.check(valid=False))
+
     def test_entry_api_mentions_must_be_in_the_header_before_reverse_lookup(self):
         source = self.feature.read_text(encoding="utf-8").replace(", API-AUTH-002]", "]")
         for mention in ["API-AUTH-002가", "`API-AUTH-002`가", "[API-AUTH-002](../../api/auth.md)가"]:
