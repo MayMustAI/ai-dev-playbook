@@ -37,6 +37,9 @@ class SpecSafetyTests(unittest.TestCase):
                 self.assertEqual(operations, {"API-AUTH-001": "API-AUTH"})
 
     def test_prose_and_existing_inline_paths(self):
+        self.read("## API-AUTH-001 GET /auth\nBearer 토큰이 없으면 401을 반환한다\n"
+                  "Bearer 토큰을 Authorization 헤더로 보낸다\nBearer 토큰 또는 httpOnly 쿠키로 인증한다\n"
+                  "| 인증 | Bearer 토큰 | 필수 |\nBearer 인증은 JWT 형태로 HTTP API 요청에 쓴다")
         self.read("## API-AUTH-001 GET /auth\n`Bearer 토큰`\nBearer 토큰(JWT)\ndata: 응답 본문\nfile: 첨부 파일")
         self.read("## API-AUTH-001 GET /auth\nmetadata: 설명\nprofile: 표시 정보\nBearer 토큰으로 인증한다\n"
                   "Bearer 설명\nGET /users/:id\nPATCH /users/:id/access")
@@ -60,6 +63,8 @@ class SpecSafetyTests(unittest.TestCase):
             "Bearer abc123", "Bearer 설명123", "Bearer 설명 token=example", "Authorization: Bearer 설명",
             "Bearer 토큰 abc123xyz", "Bearer 토큰 a1b2c3d4e5f6g7h8", "Bearer 토큰(JWT) abc123",
             "Bearer 토큰(JWT) 값 abc123xyz", "Bearer 토큰 값 abc123xyz", "Bearer 토큰. abc123xyz",
+            "Bearer 토큰이 없으면 401을 반환한다 abc123xyz", "Bearer 토큰 4012", "Bearer 토큰 600",
+            "Bearer 토큰 APIKey123", "Bearer 토큰 APIJWT", "| 인증 | Bearer 토큰 | abc123xyz |",
             "file: /tmp/example", "data: text/plain,example", "메모}/users/example",
             "password: 8자 이상", "token`: example", "metadata: data:text/plain,example", "profile: FILE:///path",
             "javascript:void(0)", "https://example.invalid", "data:text/plain,example", "file:///tmp/example",
