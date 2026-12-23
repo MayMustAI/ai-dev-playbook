@@ -44,6 +44,16 @@ class SpecSafetyTests(unittest.TestCase):
         self.read("## API-AUTH-001 GET /auth\nmetadata: 설명\nprofile: 표시 정보\nBearer 토큰으로 인증한다\n"
                   "Bearer 설명\nGET /users/:id\nPATCH /users/:id/access")
 
+    def test_protocol_terms_in_markdown(self):
+        for description in (
+            "Bearer 토큰을 `Authorization` 헤더로 보낸다", "Bearer 토큰이 없으면 `401`을 반환한다",
+            "Bearer 토큰이 없으면 401,403을 반환한다", 'Bearer 토큰을 "Authorization" 헤더로 보낸다',
+            "Bearer 응답은 ‘401’ 또는 “403”이다",
+            "Bearer 응답은 401·403이다", "Bearer 응답은 401/403이다",
+        ):
+            with self.subTest(description=description):
+                self.read("## API-AUTH-001 GET /auth\n" + description)
+
     def test_an_operation_like_heading_outside_an_api_document_is_not_exempt(self):
         with self.assertRaises(ValueError):
             self.read("## API-AUTH-001 GET /users/me\n동작", "MODULE")
@@ -65,6 +75,9 @@ class SpecSafetyTests(unittest.TestCase):
             "Bearer 토큰(JWT) 값 abc123xyz", "Bearer 토큰 값 abc123xyz", "Bearer 토큰. abc123xyz",
             "Bearer 토큰이 없으면 401을 반환한다 abc123xyz", "Bearer 토큰 4012", "Bearer 토큰 600",
             "Bearer 토큰 APIKey123", "Bearer 토큰 APIJWT", "| 인증 | Bearer 토큰 | abc123xyz |",
+            "Bearer 토큰 `abc123xyz`", "Bearer 토큰 `401` abc123xyz", "Bearer 토큰 `4012`",
+            'Bearer 토큰 "Authorization" xyz123', "Bearer 토큰 401,403abc",
+            "Bearer 토큰 `401`555", "Bearer 토큰 401/403abc", "Bearer 토큰 JWT.abc",
             "file: /tmp/example", "data: text/plain,example", "메모}/users/example",
             "password: 8자 이상", "token`: example", "metadata: data:text/plain,example", "profile: FILE:///path",
             "javascript:void(0)", "https://example.invalid", "data:text/plain,example", "file:///tmp/example",

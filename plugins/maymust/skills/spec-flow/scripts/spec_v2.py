@@ -22,8 +22,8 @@ SENSITIVE = re.compile(
     r"[\0\ufffd\u202a-\u202e\u2066-\u2069]|(?:https?|javascript):|\b(?:file|data):(?![ \t]+[가-힣])|</?[a-z][^>]*>"
     r"|\b(?:gh[pousr]_|github_pat_|sk-|AKIA)[\w-]{10,}"
     # Only Korean prose, standalone protocol terms and status codes through the line end.
-    r"""|\bbearer(?![ \t]+[가-힣](?:[가-힣 \t`.,!?()|'"’”]"""
-    r"|(?<=[ \t(|])(?:Authorization|httpOnly|JWT|HTTP|API|[1-5]\d{2})(?![\w-]))*$)\s+\S"
+    r"""|\bbearer(?![ \t]+[가-힣](?:[가-힣 \t`.,!?()|'"‘’“”·/]"""
+    r"""|(?<=[ \t(|`"'‘“,·/])(?:Authorization|httpOnly|JWT|HTTP|API|[1-5]\d{2})(?![\w-]))*$)\s+\S"""
     r"|\beyJ[\w-]+\.[\w-]+\.[\w-]+|-----BEGIN (?:\w+ )?PRIVATE KEY-----"
     r'|(?:\b(?:authorization|(?:set-)?cookie|password|(?:access[-_]?|refresh[-_]?)?token|api[-_]?key|(?:client[-_]?)?secret)|비밀번호)["\']?\s*[:=]\s*\S',
     re.ASCII | re.IGNORECASE,
