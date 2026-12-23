@@ -21,7 +21,8 @@ LINK = re.compile(r"\[([^\[\]\n]+)\]\(([^()\n]+)\)")
 SENSITIVE = re.compile(
     r"[\0\ufffd\u202a-\u202e\u2066-\u2069]|(?:https?|javascript):|\b(?:file|data):(?![ \t]+[가-힣])|</?[a-z][^>]*>"
     r"|\b(?:gh[pousr]_|github_pat_|sk-|AKIA)[\w-]{10,}"
-    r"""|\bbearer(?![ \t]+[가-힣]+(?:\(JWT\))?(?:[ \t]+[가-힣]|[ \t]*(?:$|[`.,!?)'"’”])))\s+\S"""
+    # Only a Korean explanation through the end of the line may follow the scheme name.
+    r"""|\bbearer(?![ \t]+[가-힣](?:[가-힣 \t`.,!?)'"’”]|\(JWT\))*$)\s+\S"""
     r"|\beyJ[\w-]+\.[\w-]+\.[\w-]+|-----BEGIN (?:\w+ )?PRIVATE KEY-----"
     r'|(?:\b(?:authorization|(?:set-)?cookie|password|(?:access[-_]?|refresh[-_]?)?token|api[-_]?key|(?:client[-_]?)?secret)|비밀번호)["\']?\s*[:=]\s*\S',
     re.ASCII | re.IGNORECASE,

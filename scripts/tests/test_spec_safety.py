@@ -59,6 +59,7 @@ class SpecSafetyTests(unittest.TestCase):
             "/Users/example/private", "GET /users/example/private", "GET /users/me", "GET /home/summary",
             "Bearer abc123", "Bearer 설명123", "Bearer 설명 token=example", "Authorization: Bearer 설명",
             "Bearer 토큰 abc123xyz", "Bearer 토큰 a1b2c3d4e5f6g7h8", "Bearer 토큰(JWT) abc123",
+            "Bearer 토큰(JWT) 값 abc123xyz", "Bearer 토큰 값 abc123xyz", "Bearer 토큰. abc123xyz",
             "file: /tmp/example", "data: text/plain,example", "메모}/users/example",
             "password: 8자 이상", "token`: example", "metadata: data:text/plain,example", "profile: FILE:///path",
             "javascript:void(0)", "https://example.invalid", "data:text/plain,example", "file:///tmp/example",
