@@ -94,7 +94,11 @@ def check_design(lines, path, title, is_test):
         if not heading.startswith(f"### {kind}-") or expected.get(kind) != section or not body:
             raise ValueError(f"{path} {kind}의 위치와 본문을 확인하세요.")
         counts.add(kind)
+        if kind == "TS" and not any(re.search(r"(?<![A-Za-z0-9-])AC-[1-9]\d*(?![A-Za-z0-9-])", line) for line in body):
+            raise ValueError(f"{path} {heading.split()[1]}에 인수 조건 번호를 인용하세요.")
         if kind == "TC":
+            if not any(re.match(r"^[ \t]*[1-9]\d*[.)][ \t]+\S", line) for line in body):
+                raise ValueError(f"{path} {heading.split()[1]}에 번호가 붙은 조작 단계를 작성하세요.")
             if not any(CHECKBOX.match(line.replace("`", "")) for line in body):
                 raise ValueError(f"{path} {heading.split()[1]}의 기대값은 빈 체크박스로 작성하세요.")
     if required or counts != ({"TS", "TC"} if is_test else {"AC"}):

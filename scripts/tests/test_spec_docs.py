@@ -62,6 +62,14 @@ class ProductDocsTests(unittest.TestCase):
         self.assertIn("AUTH-0500, AUTH-0600", self.check("--related", "API-AUTH-002"))
         self.invalid_variants(self.test_doc, ("AC-1)", "AC-9)"))
 
+    def test_design_requires_condition_in_scenario_and_numbered_action_in_case(self):
+        self.invalid_variants(
+            self.test_doc,
+            ("(AC-1)", ""),
+            ("1. 로그인 화면에 활성 시험 고객의 유효한 정보를 입력한다.\n"
+             "2. 양식을 제출하고 이동한 화면을 확인한다.", "시험 계정을 준비한다."),
+        )
+
     def test_bad_v2_does_not_load_legacy_documents(self):
         shutil.copytree(SKILL / "assets/example", self.root / "specs")
         self.invalid_variants(self.registry, ("spec-flow-v2", "spec-flow-v3"))
