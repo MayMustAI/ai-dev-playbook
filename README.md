@@ -18,6 +18,10 @@
 
 **Fractos Blue**는 기존 Notion QA DB와 승인 절차를 유지합니다. 제품이 일치하지 않거나 연결이 실패해도 다른 저장소에 대신 기록하지 않습니다. [제품별 QA 처리 기준](docs/qa-product-routing.md)에서 지원 범위를 확인하세요.
 
+## 제품 명세 관리 스킬 (개발 버전)
+
+`/maymust:spec-flow` 또는 `$maymust:spec-flow`로 “이 제품의 로그인 명세를 저장소에 만들고 인수 조건별 테스트를 연결해 줘”라고 요청할 수 있습니다. 기능이 바뀌면 같은 명세를 찾아 갱신합니다. [새 문서 양식](plugins/maymust/skills/spec-flow/assets/example-v2/docs/README.md)은 기능에서 API 작업·코드 위치·인수 조건과 테스트 설계를 따라가고, 반대로 특정 API를 쓰는 기능도 확인할 수 있습니다. [기존 제품과 새 제품에서 쓰는 방법](docs/MANUAL.md#410-제품-저장소에-명세-남기기)을 참고하세요.
+
 ## 이 레포에 뭐가 있나
 
 | 경로 | 내용 |
@@ -27,7 +31,7 @@
 | `.agents/plugins/marketplace.json` | Codex 마켓플레이스 정의 |
 | `plugins/maymust/.claude-plugin/plugin.json` | Claude Code용 `maymust` 플러그인 매니페스트 |
 | `plugins/maymust/.codex-plugin/plugin.json` | Codex용 `maymust` 플러그인 매니페스트 |
-| `plugins/maymust/skills/` | 팀 워크플로우 9개(기능명세·테스트 설계 포함) + 분석 스킬 4개(pstack 원본 동기화) + 발표 점검 1개 + 공통 지침 1개 + 외부 스킬 6개 |
+| `plugins/maymust/skills/` | 팀 워크플로우 10개(제품 명세 관리·테스트 설계 포함) + 분석 스킬 4개(pstack 원본 동기화) + 발표 점검 1개 + 공통 지침 1개 + 외부 스킬 6개 |
 | `plugins/maymust/hooks/` | 세션 시작 공통 지침 주입 및 Claude/Codex별 보호 브랜치 가드 |
 | `plugins/maymust/third-party/` | 외부 스킬의 고정 commit·파일 hash·원본 라이선스 |
 | `plugins/independent-review/` | 범용 독립 리뷰 플러그인 (`claude-review`, `loop-review`) |
@@ -43,7 +47,8 @@
 | [`/maymust:self-review`](plugins/maymust/skills/self-review/SKILL.md) | 5단계 루프 step 2. PR 본문의 의도(Why/Design decisions) vs 구현(diff) 매칭 렌즈로 구조화 리뷰. 세션 편향 경고 내장 |
 | [`/maymust:codex-review`](plugins/maymust/skills/codex-review/SKILL.md) | 새 읽기 전용 Codex 세션의 리뷰·최소 수정·재리뷰 루프. PR 통과 시 실제 리뷰한 head SHA에 연결된 마커 생성 |
 | [`/maymust:merge-loop-review-gate`](plugins/maymust/skills/merge-loop-review-gate/SKILL.md) | 머지 전 현재 PR head의 독립 리뷰 통과 마커를 확인. 누락·오래된 마커는 머지 차단. 이미 리뷰된 커밋만 담긴 통합 PR은 사용자 승인으로 면제 |
-| [`/maymust:qa-design`](plugins/maymust/skills/qa-design/SKILL.md) | 기능명세·인수 조건·시나리오·케이스 설계, 변경 영향·누락·재검증 대상 점검과 요청 시 HelpDev 검토 제안 |
+| [`/maymust:spec-flow`](plugins/maymust/skills/spec-flow/SKILL.md) | 제품 저장소의 기능·API 명세 초기 작성과 갱신, 목차와 인수 조건·TS·TC 연결 점검 |
+| [`/maymust:qa-design`](plugins/maymust/skills/qa-design/SKILL.md) | [저장소 전체 기능 분석](plugins/maymust/skills/qa-design/references/product-analysis.md), 기능명세·인수 조건·시나리오·케이스 설계, 변경 영향과 누락 점검, 요청 시 HelpDev 검토 제안 |
 | [`/maymust:qa-create`](plugins/maymust/skills/qa-create/SKILL.md) | 사용자 제보와 기존 사례를 조사하고 요청에 따라 HelpDev 검토 링크 생성 또는 Notion QA 카드 등록 |
 | [`/maymust:qa-sync`](plugins/maymust/skills/qa-sync/SKILL.md) | HelpDev는 요청한 카드 내용의 수정 검토, Notion은 착수·PR·머지·릴리스·재검증 반영 |
 
@@ -107,6 +112,7 @@ Claude Code CLI·Desktop Code 탭·Codex에서 작동하고, Desktop의 Chat 탭
 ```
 1. git fetch origin dev
    git switch -c <branch> origin/dev ← 최신 dev에서 작업 브랜치 생성
+   /maymust:spec-flow          ← 제품 개발 전 기준 확인, 개발 후 같은 저장소에서 명세 갱신
    /maymust:qa-design          ← (필요할 때) 기능명세와 인수 조건별 테스트 설계
    /maymust:how · /maymust:why ← (필요할 때) 코드 동작과 설계 이유 조사
    (작업 진행)
