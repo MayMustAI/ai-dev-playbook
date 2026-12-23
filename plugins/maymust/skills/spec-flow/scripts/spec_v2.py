@@ -184,7 +184,10 @@ class ProductDocs:
                     target = Path(match[2])
                     if not re.fullmatch(r"(?:\.\./)*(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.md", match[2]):
                         raise ValueError(f"{path}:{n} 문서 상대 경로를 확인하세요.")
-                    self.local_file(relative.parent / target)
+                    try:
+                        self.local_file(relative.parent / target)
+                    except ValueError as error:
+                        raise ValueError(f"{path}:{n} 문서 링크 오류. {error}") from error
                 line = LINK.sub(r"\1", line)
                 if relative not in {Path("README.md"), Path("features/index.md")}:
                     lines[n-1] = line

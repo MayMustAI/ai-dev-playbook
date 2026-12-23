@@ -225,6 +225,12 @@ class ProductDocsTests(unittest.TestCase):
         self.test_doc.write_text(content + "\n`PATCH /users/:id/access`에서 수정한다.\n", encoding="utf-8")
         self.check()
 
+    def test_broken_link_reports_the_source_file_and_line(self):
+        text = self.feature.read_text(encoding="utf-8")
+        line = len(text.rstrip("\n").splitlines()) + 1
+        self.feature.write_text(text.rstrip("\n") + "\n[안내](missing.md)\n", encoding="utf-8")
+        self.assertIn(f"features/auth/AUTH-0500.md:{line} ", self.check(valid=False))
+
     def test_symlinks_are_not_followed(self):
         folder = self.test_doc.parent
         outside = folder.rename(self.root.parent / "outside")
